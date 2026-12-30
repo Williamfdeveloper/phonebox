@@ -188,8 +188,8 @@ public sealed class WinderMonitor : BackgroundService
     }
 
     /// <summary>A change of the settings. The winder refuses it when they were changed since the revision it was made on.</summary>
-    public Task<Refusal?> Save(string? deviceId, string? widget, string id, WinderChange change, ValueRateGate gate, CancellationToken ct) =>
-        WinderProtocol.Form(change) is { } form ? Command(deviceId, widget, id, "config", form, gate, ct) : Command(deviceId, widget, id, null, null, gate, ct);
+    public Task<Refusal?> Save(string? deviceId, string? widget, string id, WinderChange? change, ValueRateGate gate, CancellationToken ct) =>
+        change is not null && WinderProtocol.Form(change) is { } form ? Command(deviceId, widget, id, "config", form, gate, ct) : Command(deviceId, widget, id, null, null, gate, ct);
 
     private async Task<Refusal?> Command(string? deviceId, string? widget, string id, string? path, IReadOnlyList<KeyValuePair<string, string>>? form, ValueRateGate gate, CancellationToken ct)
     {

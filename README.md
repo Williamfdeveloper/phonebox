@@ -58,7 +58,7 @@ Windows, Linux and macOS. No root, PhoneBox account or cloud service required.</
 <sub>Example layouts with demo data.</sub></p>
 
 PhoneBox pairs a full-screen **Android app** with a small **desktop agent**. Build your panel in a browser-based
-visual editor: **172 widgets**, **36 templates**, multiple pages and a live preview. Connect several phones with
+visual editor: **173 widgets**, **36 templates**, multiple pages and a live preview. Connect several phones with
 their own layouts, or switch one phone between paired computers.
 
 ## What you can do
@@ -69,7 +69,7 @@ their own layouts, or switch one phone between paired computers.
 | **AI coding** | Claude, Codex, GitHub Copilot, Grok, Antigravity, Mistral Vibe and other quotas, reset times and burn-rate forecasts; local Claude Code, Codex, OpenCode and Cursor sessions (native and inside WSL), plus Grok, Antigravity, Pi, Gentle Shell, WorkBuddy, Vibe, Cline and Hermes sessions; GitHub reviews and CI status; a local LLM router (llama-swap) |
 | **Touch controls** | App and URL shortcuts, key combinations and macros; application audio, microphone, media, OBS and system controls through [Control Deck](docs/CONTROL-DECK.md) |
 | **Everyday use** | Now Playing, internet radio, clocks, weather, calendars, Slack mentions, prayer times, notes, checklists, pomodoro and timers |
-| **Home and servers** | Lights (Elgato, Philips Hue, OpenRGB), 3D printers, NAS servers, Jellyfin and the status of your websites |
+| **Home and servers** | Lights (Elgato, Philips Hue, OpenRGB), a watch winder, 3D printers, NAS servers, Jellyfin and the status of your websites |
 | **Automation** | Webhook values and notifications, MQTT, Home Assistant controls and dashboards, and rules that react to activity on the computer |
 
 The phone can also be a microphone for a Windows or Linux computer, over USB or Wi-Fi ADB, with Android 11 or later

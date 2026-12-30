@@ -51,6 +51,14 @@ internal static partial class WinderProtocol
             .Select(l => new string(l.GetString()!.Where(ch => !char.IsControl(ch)).Take(96).ToArray())).ToList();
     }
 
+    /// <summary>The change a phone asks for, from its JSON; null when it is not one.</summary>
+    internal static WinderChange? ParseChange(string? json)
+    {
+        if (json is not { Length: > 0 and <= 2000 }) return null;
+        try { return JsonSerializer.Deserialize<WinderChange>(json, JsonSerializerOptions.Web); }
+        catch (JsonException) { return null; }
+    }
+
     /// <summary>The form of a change; null when it changes nothing or a value is one the winder refuses.</summary>
     internal static IReadOnlyList<KeyValuePair<string, string>>? Form(WinderChange c)
     {

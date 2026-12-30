@@ -1343,8 +1343,9 @@ IResult WinderAnswer(WinderMonitor.Refusal? refused) =>
     refused is null ? Results.Json(new { ok = true }) : Results.Json(new { error = refused.Error, code = refused.Code }, statusCode: refused.Status);
 app.MapPost("/api/winder/action/{id}", async (string id, string? widget, string? action, int? motor, HttpRequest req, WinderMonitor winder, CancellationToken ct) =>
     WinderAnswer(await winder.Act(req.Headers["X-PhoneBox-Device"].ToString(), widget, id, action, motor, ValueRateGate.Shared, ct)));
-app.MapPost("/api/winder/save/{id}", async (string id, string? widget, WinderChange body, HttpRequest req, WinderMonitor winder, CancellationToken ct) =>
-    WinderAnswer(await winder.Save(req.Headers["X-PhoneBox-Device"].ToString(), widget, id, body, ValueRateGate.Shared, ct)));
+// the change is JSON in the URL: the app's WebView does not hand a request's body on
+app.MapPost("/api/winder/save/{id}", async (string id, string? widget, string? change, HttpRequest req, WinderMonitor winder, CancellationToken ct) =>
+    WinderAnswer(await winder.Save(req.Headers["X-PhoneBox-Device"].ToString(), widget, id, WinderProtocol.ParseChange(change), ValueRateGate.Shared, ct)));
 app.MapPost("/api/winder/test", async (WinderDevice body, WinderMonitor winder, CancellationToken ct) => Results.Json(await winder.Test(body, ct)));
 app.MapGet("/api/lights/hue", (HueMonitor hue) => Results.Json(hue.Pairing()));
 app.MapPost("/api/lights/hue", async (string? host, HueMonitor hue, CancellationToken ct) => Results.Json(await hue.Pair(host, ct)));

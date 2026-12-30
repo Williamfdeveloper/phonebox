@@ -116,6 +116,7 @@
       trueNas: { enabled: true, servers: [{ name: 'NAS', host: '192.168.1.70', port: 443, username: 'phonebox', apiKeySet: true, fingerprint: '3f9a0c71d2e84b5a96c3e1f07b2d48a5c6e9f1032b7d4a8e5c1f9b3d7a2e6c40' },
         { name: 'Unraid', type: 'unraid', host: '192.168.1.71', port: 443, apiKeySet: true, fingerprint: '9b1e47c03a5d28f6e4c7a91b0d3f58e2a6c4917b3e0d5f82c1a7e46b9d03f5a8' }] },
       gitea: { enabled: true, host: 'https://gitea.example.com' },
+      winder: { enabled: true, devices: [{ id: 'winder', name: 'Winder', host: '192.168.1.90', port: 80, apiKey: 'demo' }] },
       lights: { enabled: true, elgato: [{ id: 'key-light', name: 'Key Light', host: '192.168.1.80', port: 9123 }, { id: 'fill-light', name: 'Fill Light', host: '192.168.1.81', port: 9123 }] },
     };
     c = JSON.parse(JSON.stringify(c, (_, v) => v === null ? undefined : v)); // the agent leaves unset (null) settings out
@@ -1497,6 +1498,42 @@
       const s = store.get('pb-demo-freebox', 'on');
       return json({ paired: s === 'on', state: s === 'pending' ? 'pending' : 'none', errorKind: null });
     }
+    // Watch winder: a made-up one that remembers what the widget does. As the agent, it takes a command only for a widget with
+    // its control option on that shows the winder, and a change only on the settings it was made on (WinderMonitor)
+    if (path === '/api/winder/test' && method === 'POST') return json({ ok: true, errorKind: null });
+    if (path === '/api/winder' || (/^\/api\/winder\/(action|save)\//.test(path) && method === 'POST')) {
+      const c = await config(), wc = c.winder || { enabled: true, devices: [{ id: 'winder', name: 'Winder' }] };
+      const motor = (state, nextRunSec, more) => ({ enabled: true, steps: 3200, speed: 'normal', runMinutes: 3, waitMinutes: 10, state, nextRunSec, ...more });
+      const fresh = () => ({ time: '14:32', tzOffset: -3, sleepStart: '22:00', sleepEnd: '07:00', asleep: false, resetting: false, revision: '1',
+        motors: [motor('running', 640), motor('stopped', 215, { speed: 'lento' }), motor('stopped', 480, { runMinutes: 5 }), motor('disabled', null, { enabled: false })] });
+      const all = store.get('pb-demo-winder', {}), idOf = (d) => d.id || String(d.name || 'winder').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const winders = (wc.devices || []).map((d) => ({ id: idOf(d), name: d.name || 'Winder', state: wc.enabled ? 'connected' : 'off', errorKind: null, report: wc.enabled ? all[idOf(d)] || fresh() : null, log: ['M1 RUN D=750 T=3', 'M2 STOP'] }));
+      if (path === '/api/winder') return json({ enabled: !!wc.enabled, configured: winders.length > 0, winders });
+      const no = (status, code) => json({ error: code, code }, status);
+      const w = panelWidget(c, q.get('widget'), 'winder'), want = String(w?.options?.winder || '').trim().toLowerCase();
+      const one = winders.find((x) => x.id === decodeURIComponent(path.split('/')[4]) && (!want || x.name.toLowerCase() === want));
+      if (!wc.enabled || !one || w?.options?.control !== true) return no(403, 'not-allowed');
+      const r = one.report;
+      if (path.startsWith('/api/winder/save/')) {
+        const { revision, motors = [], copyFirst, ...rest } = JSON.parse(q.get('change') || '{}');
+        if (revision !== r.revision) return no(409, 'changed');
+        Object.assign(r, rest, { revision: String(+r.revision + 1) });
+        motors.forEach((m, i) => Object.assign(r.motors[i], m));
+        for (const m of r.motors) {
+          if (copyFirst) Object.assign(m, { ...r.motors[0], state: m.state });
+          if (!m.enabled) Object.assign(m, { state: 'disabled', nextRunSec: null });
+          else if (m.state === 'disabled') Object.assign(m, { state: 'stopped', nextRunSec: 60 });
+        }
+      } else {
+        const action = q.get('action'), n = +q.get('motor');
+        const picked = n ? [r.motors[n - 1]] : r.motors.filter((m) => m.enabled);
+        if (!['run', 'stop', 'home', 'sync'].includes(action) || !picked[0]) return no(400, 'value');
+        if (action === 'run' && picked.some((m) => !m.enabled)) return no(409, 'disabled');
+        if (action !== 'sync') for (const m of picked) if (m.enabled) m.state = action === 'run' ? 'running' : 'stopped';
+      }
+      store.set('pb-demo-winder', { ...all, [one.id]: r });
+      return json({ ok: true });
+    }
     // Lights: made-up Elgato lights that remember what the widget sets. A change is allowed only for a widget that shows the
     // light with its control option on, as the agent checks (LightsMonitor)
     if (path === '/api/lights/test' && method === 'POST') return json({ ok: true, errorKind: null, product: 'Elgato Key Light Air' });
@@ -2289,7 +2326,7 @@
     if (path === '/api/settings/file') return json(window.__demoSettingsFile || { ignored: [], kept: null });
     if (path === '/api/settings') {
       if (method === 'PUT') {
-        const { jellyfin: old = {}, kodi: oldKodi = {}, todoist: oldTodoist = {} } = await config(); // read first: nothing is waited for between the version check and the save
+        const { jellyfin: old = {}, kodi: oldKodi = {}, todoist: oldTodoist = {}, winder: { devices: oldWinders = [] } = {} } = await config(); // read first: nothing is waited for between the version check and the save
         // a save over settings that changed since this page loaded them is refused, as by the agent (X-Config-Version)
         const loaded = headers.get('X-Config-Version');
         if (loaded && +loaded !== cfgVersion()) return json({ error: 'The settings were changed in another tab or window after this one loaded them. Reload the page to see them; the changes made here were not saved.' }, 409);
@@ -2325,6 +2362,14 @@
           if (!td.token) delete td.token;
           delete td.tokenSet;
         }
+        if (Array.isArray(c.winder?.devices)) { // write-only key: left out keeps the one stored for the address, "" clears it
+          for (const d of c.winder.devices) {
+            d.id ||= String(d.name || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'winder';
+            d.apiKey = (d.apiKey ?? oldWinders.find((x) => x.host === d.host && x.port === d.port)?.apiKey)?.trim() || '';
+            if (!d.apiKey) delete d.apiKey;
+            delete d.apiKeySet;
+          }
+        }
         if (Array.isArray(c.lights?.elgato)) { // as LightsConfig.Normalized: an id stays when its light is renamed, and no two are the same
           const ids = new Set();
           for (const l of c.lights.elgato) if (!/^[a-z0-9-]{1,48}$/.test(l.id || '') || ids.has(l.id)) delete l.id; else ids.add(l.id);
@@ -2340,6 +2385,7 @@
         return json({ version: cfgVersion() });
       }
       const shown = JSON.parse(JSON.stringify(await config()));
+      for (const d of shown.winder?.devices || []) { d.apiKeySet = !!d.apiKey; delete d.apiKey; }
       if (shown.jellyfin) { shown.jellyfin.apiKeySet = !!shown.jellyfin.apiKey; delete shown.jellyfin.apiKey; }
       if (shown.kodi) { shown.kodi.passwordSet = !!shown.kodi.password; delete shown.kodi.password; }
       if (shown.todoist) { shown.todoist.tokenSet = !!shown.todoist.token; delete shown.todoist.token; }

@@ -2614,6 +2614,42 @@ input.lt-range.temperature { --lt-track: linear-gradient(to right, #ffb066, #fff
 [dir="rtl"] .lt-value { text-align: left; }
 @media (prefers-reduced-motion: reduce) { .lt-switch, .lt-switch::after { transition: none; } }
 
+/* ---------- Watch winder ---------- */
+.w.w-winder { padding: 12px 14px; }
+.wd-body { height: 100%; display: flex; flex-direction: column; gap: 14px; overflow-x: hidden; overflow-y: auto; touch-action: pan-x pan-y; }
+.wd-winder { flex: none; margin: auto 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.wd-head, .wd-motor { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wd-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wd-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 600; }
+.wd-text span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wd-motors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px; }
+.wd-motor { padding: 6px 8px; border-radius: 12px; background: rgba(128, 128, 128, .12); }
+.wd-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--dim); }
+.wd-motor.running .wd-dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(52, 208, 88, .2); }
+.wd-motor.off { opacity: .6; }
+.wd-btns { flex: none; display: flex; gap: 4px; }
+.wd-btn { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 10px; border-radius: 12px; background: rgba(128, 128, 128, .22); font-size: 14px; font-weight: 600; }
+.wd-btn:active { background: var(--ok); color: #06080b; }
+.wd-btn:disabled { opacity: .35; }
+.wd-small .wd-motor .wd-btns, .wd-small .wd-detail, .wd-small .wd-next { display: none; }
+.wd-small .wd-head { flex-wrap: wrap; }
+.wd-small .wd-text { flex-basis: 90px; }
+.wd-small .wd-motor { padding: 4px 8px; }
+.wd-small .wd-text b { font-size: 13px; }
+.wd-small .wd-motors { grid-template-columns: 1fr 1fr; }
+.wd-motors[hidden] { display: none; }
+.wd-panel { width: min(720px, 100%); }
+.wd-form { display: flex; flex-direction: column; gap: 12px; }
+.wd-form fieldset { margin: 0; padding: 10px 12px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.wd-form legend { padding: 0 6px; font-weight: 600; }
+.wd-form label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted); }
+.wd-form label.wd-check { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: inherit; }
+.wd-form .wd-check input { width: 22px; height: 22px; }
+.wd-form input:not([type="checkbox"]), .wd-form select { width: 100%; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(128, 128, 128, .12); color: var(--text); font: inherit; font-size: 16px; }
+.wd-form select option { background: #14171d; color: #e8ecf1; }
+.wd-form pre { margin: 0; max-height: 120px; overflow: auto; font-size: 12px; white-space: pre-wrap; }
+.wd-save { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
 /* Internet box (widgets/isp.js): the internet provider's box. One blue for what comes down and one orange for what goes up, in
    every view; the tile is the size container, so the figures grow with it. */
 .w-isp { padding: 9px 12px; --ib-down: #60a5fa; --ib-up: #f59e0b; --ib-meta: clamp(10px, calc(9px + .8cqmin), 14px); --ib-text: clamp(12px, calc(10.5px + 1.1cqmin), 17px); }

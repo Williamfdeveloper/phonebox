@@ -1,0 +1,217 @@
+import { API, PANEL_HEADERS, api, curPage, h, haptic, icon, pages, shortDur, t, toast, tp } from '../main.js';
+import { W } from '../registry.js';
+import { every } from './helpers.js';
+
+// ---------------------------------------------------------------- watch winder (QuadWatchWinder)
+// The agent asks the winders in Settings › Connections › Watch winders only while a Watch winder widget shows them. This
+// reads /api/winder: ids, names, settings and states, never an address or a key. With the widget's control option on (off by
+// default) an action or a change goes back as the winder's id, and the agent checks the asking widget and every value again.
+
+const SPEEDS = ['muito_lento', 'lento', 'normal', 'rapido', 'muito_rapido'];
+const ERR = (kind) => 'w.winder.err.' + (['notLocal', 'notWinder', 'oldFirmware', 'key'].includes(kind) ? kind : 'network');
+const REFUSED = { resetting: 'w.winder.resetting', noTime: 'w.winder.noClock', key: ERR('key') };
+for (const code of ['asleep', 'disabled', 'changed', 'value', 'offline', 'unknown', 'not-allowed']) REFUSED[code] = 'w.winder.no.' + code;
+const LIMIT = 20000; // the winder answers a command after its motors' board has it, and a reading may be before it
+
+/** Sends one command, never twice. Resolves to null when the winder took it, or to the text that says why not. */
+async function send(path, query) {
+  const ctl = new AbortController();
+  let timer;
+  const late = new Promise((done) => { timer = setTimeout(() => { ctl.abort(); done(t(REFUSED.unknown)); }, LIMIT); });
+  const work = (async () => {
+    try {
+      const r = await fetch(`${API}/winder/${path}?${new URLSearchParams(query)}`, { method: 'POST', cache: 'no-store', signal: ctl.signal, headers: { ...PANEL_HEADERS, 'X-PhoneBox-Timeout': String(LIMIT) } });
+      if (r.ok) return null;
+      const { code } = await r.json().catch(() => ({}));
+      return r.status === 429 ? tp('Too many taps. Try again in a moment.') : t(REFUSED[code] || REFUSED.unknown);
+    } catch (_) { return t(REFUSED.unknown); }
+  })();
+  try { return await Promise.race([work, late]); } finally { clearTimeout(timer); }
+}
+
+/** What differs between the settings the form was opened on and what it holds now; null when nothing does. */
+function changes(was, now) {
+  const diff = (a, b) => Object.fromEntries(Object.keys(b).filter((k) => a[k] !== b[k]).map((k) => [k, b[k]]));
+  const { motors, copyFirst, ...rest } = now;
+  const each = motors.map((m, i) => { const d = diff(was.motors[i], m); return Object.keys(d).length ? d : null; });
+  const out = { ...diff(was, rest), ...(each.some(Boolean) ? { motors: each } : {}), ...(copyFirst ? { copyFirst: true } : {}) };
+  return Object.keys(out).length ? { revision: was.revision, ...out } : null;
+}
+
+/** The settings of a winder, in a window of their own: what the widget reads meanwhile does not touch what is typed here. */
+function openSettings(winder, command) {
+  const was = winder.report;
+  const backdrop = h('div', 'session-backdrop'), panel = h('div', 'session-panel wd-panel');
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-modal', 'true');
+  panel.setAttribute('aria-label', `${winder.name}: ${t('w.winder.settings')}`);
+  const onKey = (e) => { if (e.key === 'Escape') dismiss(); };
+  const dismiss = () => { backdrop.remove(); document.removeEventListener('keydown', onKey); };
+  const close = h('button', 'session-close', icon('x'));
+  close.type = 'button';
+  close.setAttribute('aria-label', t('panel.close'));
+  close.addEventListener('click', dismiss);
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) dismiss(); });
+
+  const input = (type, value, more = {}) => Object.assign(h('input'), { type, required: type !== 'checkbox', ...more, [type === 'checkbox' ? 'checked' : 'value']: value });
+  const number = (value, min, max) => input('number', value, { min, max, step: 1, inputMode: 'numeric' });
+  const select = (value, options) => {
+    const el = h('select', null, ...options.map(([v, label]) => Object.assign(h('option', null, label), { value: String(v) })));
+    el.value = String(value);
+    return el;
+  };
+  const field = (key, el) => h('label', el.type === 'checkbox' ? 'wd-check' : null, ...(el.type === 'checkbox' ? [el, t(key)] : [t(key), el]));
+
+  const start = input('time', was.sleepStart), end = input('time', was.sleepEnd);
+  const zone = select(was.tzOffset, Array.from({ length: 27 }, (_, i) => [i - 12, `UTC${i < 12 ? '−' : '+'}${Math.abs(i - 12)}`]));
+  const copy = input('checkbox', false);
+  const motors = was.motors.map((m) => ({
+    enabled: input('checkbox', m.enabled), speed: select(m.speed, SPEEDS.map((s) => [s, t('w.winder.speed.' + s)])),
+    steps: number(m.steps, 200, 100000), runMinutes: number(m.runMinutes, 1, 240), waitMinutes: number(m.waitMinutes, 0, 1440),
+  }));
+  const checkSleep = () => end.setCustomValidity(start.value && start.value === end.value ? t('w.winder.sleepSame') : '');
+  start.addEventListener('input', checkSleep);
+  end.addEventListener('input', checkSleep);
+
+  const save = h('button', 'wd-btn', t('s.save')), sync = h('button', 'wd-btn', t('w.winder.sync'));
+  save.type = 'submit';
+  sync.type = 'button';
+  sync.addEventListener('click', async () => {
+    sync.disabled = true;
+    if (await command('action', { action: 'sync' })) toast(t('w.winder.sent'), 'ok');
+    sync.disabled = false;
+  });
+  const form = h('form', 'wd-form',
+    h('fieldset', null, field('w.winder.sleepStart', start), field('w.winder.sleepEnd', end), field('w.winder.tz', zone)),
+    motors.map((m, i) => h('fieldset', null, h('legend', null, t('w.winder.motor', { n: i + 1 })), field('w.winder.on', m.enabled), field('w.winder.speed', m.speed),
+      field('w.winder.steps', m.steps), field('w.winder.runMin', m.runMinutes), field('w.winder.waitMin', m.waitMinutes))),
+    field('w.winder.copy', copy),
+    winder.log?.length ? h('fieldset', null, h('legend', null, t('w.winder.log')), h('pre', null, winder.log.join('\n'))) : null,
+    h('div', 'wd-save', sync, save));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const change = changes(was, {
+      sleepStart: start.value, sleepEnd: end.value, tzOffset: +zone.value, copyFirst: copy.checked,
+      motors: motors.map((m) => ({ enabled: m.enabled.checked, speed: m.speed.value, steps: +m.steps.value, runMinutes: +m.runMinutes.value, waitMinutes: +m.waitMinutes.value })),
+    });
+    if (!change) return dismiss();
+    save.disabled = true;
+    // refused: the window stays, with what was typed
+    if (await command('save', { change: JSON.stringify(change) })) { toast(t('w.winder.saved'), 'ok'); dismiss(); }
+    save.disabled = false;
+  });
+  panel.append(h('div', 'session-panel-head', h('span', null, t('w.winder.settings')), close), h('h2', null, winder.name), form);
+  backdrop.append(panel);
+  document.body.append(backdrop);
+  document.addEventListener('keydown', onKey);
+  close.focus();
+}
+
+W.winder = {
+  needs: ['tick'],
+  create(box, { o, page, w }) {
+    const control = o.control === true, want = String(o.winder || '').trim().toLowerCase();
+    const body = h('div', 'wd-body', h('div', 'empty', t('w.loading')));
+    box.classList.toggle('wd-small', w.w < 6 || w.h < 3);
+    box.append(body);
+    const rows = new Map(); // winder id → its parts, updated in place so a poll never takes a button from under a finger
+    const busy = new Set(); // winders with a command on the way
+    let shown = '';
+
+    const command = async (id, path, query) => {
+      if (busy.has(id)) return false;
+      haptic();
+      busy.add(id);
+      paint(id);
+      const refused = await send(`${path}/${encodeURIComponent(id)}`, { widget: `${page.id}/${w.id}`, ...query });
+      busy.delete(id);
+      if (refused) toast(refused, 'err', '', 5);
+      paint(id);
+      load();
+      return !refused;
+    };
+    const button = (name, label, click) => {
+      const b = h('button', 'wd-btn', icon(name));
+      b.type = 'button';
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      b.addEventListener('click', click);
+      return b;
+    };
+    const buttons = (id, motor, who) => {
+      const [run, stop, home] = [['run', 'play'], ['stop', 'square'], ['home', 'house']].map(([action, look]) =>
+        button(look, `${who}: ${t('w.winder.' + action)}`, () => command(id, 'action', motor ? { action, motor } : { action })));
+      return { el: h('div', 'wd-btns', run, stop, home), run, others: [stop, home] };
+    };
+    const build = (id) => {
+      const name = h('b'), state = h('span'), motors = [];
+      const r = { id, name, state, motors, el: null, all: null, settings: null, data: null };
+      const head = h('div', 'wd-head', h('div', 'wd-text', name, state));
+      if (control) {
+        r.all = buttons(id, 0, t('w.winder.all'));
+        r.settings = button('settings', t('w.winder.settings'), () => { if (r.data?.report) { haptic(); openSettings(r.data, (path, query) => command(id, path, query)); } });
+        r.all.el.append(r.settings);
+        head.append(r.all.el);
+      }
+      for (let n = 1; n <= 4; n++) {
+        const m = { state: h('span'), next: h('span', 'wd-next'), detail: h('span', 'wd-detail'), buttons: control ? buttons(id, n, t('w.winder.motor', { n })) : null };
+        m.el = h('div', 'wd-motor', h('i', 'wd-dot'), h('div', 'wd-text', h('b', null, t('w.winder.motor', { n })), m.state, m.next, m.detail), m.buttons?.el);
+        motors.push(m);
+      }
+      r.grid = h('div', 'wd-motors', motors.map((m) => m.el));
+      r.el = h('div', 'wd-winder', head, r.grid);
+      return r;
+    };
+    const paint = (id) => {
+      const r = rows.get(id), d = r?.data;
+      if (!d) return;
+      const p = d.state === 'connected' ? d.report : null, held = !p || p.resetting || busy.has(id);
+      r.name.textContent = d.name;
+      r.state.textContent = d.state === 'error' ? t(ERR(d.errorKind)) : !p ? t('panel.connecting') : p.resetting ? t('w.winder.resetting')
+        : p.asleep ? t('w.winder.sleepUntil', { time: p.sleepEnd }) : p.time ? `${p.time} · ${t('s.cd.connected')}` : t('w.winder.noClock');
+      r.grid.hidden = !p; // old values are not shown as if they were now
+      if (r.all) {
+        r.all.run.disabled = held || p.asleep || !p.motors.some((m) => m.enabled);
+        for (const b of [...r.all.others, r.settings]) b.disabled = held;
+      }
+      r.motors.forEach((m, i) => {
+        const x = p?.motors[i];
+        if (!x) return;
+        const next = x.state === 'stopped' && x.nextRunSec != null ? t('w.winder.next', { time: shortDur(x.nextRunSec * 1000) }) : null;
+        m.el.className = 'wd-motor ' + (x.state === 'running' ? 'running' : x.enabled ? '' : 'off');
+        m.state.textContent = t('w.winder.' + x.state);
+        m.next.textContent = next || '';
+        m.detail.textContent = `${t('w.winder.speed.' + x.speed)} · ${x.runMinutes} / ${x.waitMinutes} min`;
+        if (!m.buttons) return;
+        m.buttons.run.disabled = held || p.asleep || !x.enabled;
+        for (const b of m.buttons.others) b.disabled = held;
+      });
+    };
+    const say = (key) => { shown = ''; rows.clear(); body.replaceChildren(h('div', 'empty', t(key))); };
+    const render = (a) => {
+      if (!a) return say('w.unavailable');
+      if (!a.enabled) return say('w.winder.turnOn');
+      // configured, but none for this phone: a widget not saved yet, or a name no winder has
+      if (!a.winders.length) return say(!a.configured ? 'w.winder.none' : want ? 'w.winder.notFound' : 'w.loading');
+      const list = a.winders.filter((d) => !want || d.name.toLowerCase() === want);
+      if (!list.length) return say('w.winder.notFound');
+      const key = JSON.stringify(list.map((d) => d.id));
+      if (key !== shown) {
+        shown = key;
+        rows.clear();
+        for (const d of list) rows.set(d.id, build(d.id));
+        body.replaceChildren(...[...rows.values()].map((r) => r.el));
+      }
+      for (const d of list) { rows.get(d.id).data = d; paint(d.id); }
+    };
+
+    let asked = 0;
+    const load = async () => {
+      const mine = ++asked, a = await api('/winder').catch(() => null);
+      if (mine === asked) render(a); // an answer from before a newer one is not shown
+    };
+    const visible = () => box.isConnected && !document.hidden && pages[curPage] === page && !box.closest('.stack-item:not(.active)');
+    const tick = every(3000, load);
+    return { update: () => { if (visible()) tick(); } };
+  },
+};

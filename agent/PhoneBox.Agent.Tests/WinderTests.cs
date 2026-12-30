@@ -110,6 +110,13 @@ public sealed class WinderTests
     }
 
     [Fact]
+    public void AChangeIsReadFromThePhonesJson()
+    {
+        Assert.Equal("revision=9f3c21ab&m2_enabled=0&m2_wait=5", Form(WinderProtocol.ParseChange("""{"revision":"9f3c21ab","motors":[null,{"enabled":false,"waitMinutes":5}]}""")!));
+        foreach (var bad in new[] { null, "", "null", "[]", "{", """{"tzOffset":"x"}""", new string(' ', 2001) }) Assert.Null(WinderProtocol.ParseChange(bad));
+    }
+
+    [Fact]
     public void AChangeTheWinderWouldRefuseIsNotSent()
     {
         foreach (var bad in new[] { new WinderMotorChange(null, 199, null, null, null), new(null, 100001, null, null, null), new(null, null, "turbo", null, null), new(null, null, null, 0, null), new(null, null, null, 241, null), new(null, null, null, null, -1), new(null, null, null, null, 1441) })

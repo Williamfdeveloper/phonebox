@@ -1363,6 +1363,13 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p class="hint" style="margin:0 0 12px" data-i18n="s.rgb.hint">For the RGB devices that OpenRGB (0.9 or newer) controls on this computer. Start the SDK server in OpenRGB first. PhoneBox is connected to it only while an enabled page shows a Lights widget. A widget whose option allows it switches a device off and back to what it showed before, and loads the profiles you saved in OpenRGB.</p>
         <div class="field" style="max-width:140px"><label for="openRgbPort" data-i18n="s.lhm.port">Port</label><input id="openRgbPort" type="number" min="1" max="65535" data-bind="lights.openRgb.port" data-type="int"></div>
       </div>
+      <div class="card" data-status="winder.enabled" data-area="connections" id="winderCard" data-keywords="watch winder quadwatchwinder esp32 motor automatic watch">
+        <h3 data-i18n="s.winder.title">Watch winders</h3>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="winder.enabled" aria-labelledby="winderEnabledLabel"><span></span></label> <span id="winderEnabledLabel" data-i18n="s.winder.enable">Read watch winders (for the Watch winder widget)</span></div>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.winder.hint">For a QuadWatchWinder on your local network. Enter its IP address and the API key from the winder's own page (open winder.local or its IP address in a browser), then press Test. Reserve the address in your router so it stays the same. The key stays on this computer and never reaches the phone. The winder is controlled only from a widget whose own option allows it, which is off by default.</p>
+        <div id="winderDevices"></div>
+        <button class="btn sm" id="winderAdd" data-i18n="s.winder.add">＋ Add a winder</button>
+      </div>
 
       <div class="card" data-status="computerTime.enabled" data-area="data" id="computerTimeCard">
         <h3 data-i18n="s.computerTime.title">Computer time</h3>
@@ -2331,6 +2338,7 @@ for (const { id, label } of window.PhoneBoxThemes.slice(1)) {
 <script src="../panel/locale-zz-jellyfin.js"></script>
 <script src="../panel/locale-zz-isp.js"></script>
 <script src="../panel/locale-zz-lights.js"></script>
+<script src="../panel/locale-zz-winder.js"></script>
 <script src="../panel/locale-zz-computertime.js"></script>
 <script src="../panel/locale-zz-pagepicture.js"></script>
 <script src="../panel/locale-zz-changelog.js"></script>
@@ -7501,6 +7509,50 @@ async function renderTrueNasState() {
   } catch (_) {}
 }
 setInterval(renderTrueNasState, 3000);
+// Watch winders: one row per winder, as the Klipper printers. The API key is write-only ("apiKeySet" instead); Test asks the
+// address typed in the row once, with the typed key or the one saved for that address
+const WINDER_MAX = 4;
+const winderError = (kind) => t('w.winder.err.' + (['notLocal', 'notWinder', 'oldFirmware', 'key'].includes(kind) ? kind : 'network'));
+function renderWinder() {
+  const rows = cfg.winder.devices ??= [];
+  $('winderDevices').replaceChildren(...rows.map((d, i) => {
+    const state = h('span', { class: 'hint', role: 'status' });
+    let run = 0;
+    const edited = () => { run++; state.textContent = ''; changed(); };
+    const text = (key, label, flex, max) => h('input', { type: 'text', class: key === 'name' ? '' : 'technical-input', value: d[key] ?? '', placeholder: label, 'aria-label': label, maxlength: max, spellcheck: 'false', autocomplete: 'off', style: { flex, minWidth: '0' }, oninput: (e) => { d[key] = e.target.value; edited(); } });
+    const port = h('input', { type: 'number', min: 1, max: 65535, value: d.port ?? 80, placeholder: '80', 'aria-label': t('s.klipper.port'), title: t('s.klipper.port'), style: { flex: '0 0 84px', minWidth: '0' },
+      oninput: (e) => { d.port = Number(e.target.value) || 80; edited(); } });
+    const saved = !!d.apiKeySet && d.apiKey !== '';
+    if (d.apiKeySet && d.apiKey === '') markRemoving(d);
+    const key = h('input', { type: 'password', autocomplete: 'new-password', spellcheck: 'false', maxlength: 128, value: typeof d.apiKey === 'string' ? d.apiKey : '',
+      placeholder: saved ? '••••••••' : t('s.winder.key'), 'aria-label': t('s.winder.key'), style: { flex: '1 1 140px', minWidth: '0' },
+      oninput: (e) => { if (e.target.value) d.apiKey = e.target.value; else if (d.apiKeySet && d.removing) d.apiKey = ''; else delete d.apiKey; edited(); } });
+    const removeKey = saved ? h('button', { class: 'btn sm', onclick: () => { markRemoving(d); d.apiKey = ''; renderWinder(); changed(); } }, t('s.klipper.removeKey')) : null;
+    const test = async () => {
+      const mine = ++run;
+      state.textContent = t('panel.connecting');
+      let r;
+      try {
+        const { apiKeySet, ...sent } = d;
+        r = await (await fetch('/api/winder/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) })).json();
+      } catch (_) { r = { ok: false }; }
+      if (mine === run) state.textContent = r.ok ? t('s.winder.testOk') : winderError(r.errorKind);
+    };
+    return h('div', { class: 'ha-row winder-device' },
+      h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } }, text('name', t('s.klipper.name'), '1 1 120px', 40), text('host', t('s.klipper.host'), '1 1 140px', 253), port, key,
+        h('button', { class: 'btn sm', title: t('s.ha.remove'), 'aria-label': t('s.ha.remove'), onclick: () => { rows.splice(i, 1); renderWinder(); changed(); } }, '✕')),
+      h('div', { class: 'row', style: { gap: '8px', marginTop: '6px', flexWrap: 'wrap', alignItems: 'center' } }, h('button', { class: 'btn sm', onclick: test }, t('s.test')), removeKey, state));
+  }));
+  $('winderAdd').disabled = rows.length >= WINDER_MAX;
+}
+$('winderAdd').onclick = () => {
+  const rows = cfg.winder.devices ??= [];
+  if (rows.length >= WINDER_MAX) return;
+  rows.push({ name: '', host: '', port: 80 });
+  renderWinder();
+  $('winderDevices').querySelector('.winder-device:last-child input')?.focus();
+  changed();
+};
 // Lights: one row per Elgato light. Test asks the address typed in the row what it is, once
 const LIGHTS_MAX = 8;
 const lightError = (kind) => t('w.lights.err.' + (['notLocal', 'notLight'].includes(kind) ? kind : 'network'));
@@ -10815,6 +10867,7 @@ function bindForm() {
   renderBambu();
   renderOctoPrint();
   renderLights();
+  renderWinder();
   renderTrueNas();
   renderWebsites();
   renderMail();
@@ -11414,6 +11467,7 @@ function fillDefaults() {
   cfg.isp ??= {};
   cfg.isp.freebox ??= { enabled: false };
   cfg.lights ??= { enabled: false, elgato: [] };
+  cfg.winder ??= { enabled: false, devices: [] };
   cfg.computerTime = { enabled: false, idleMin: 5, ignore: [], ...cfg.computerTime };
   cfg.stocks ??= [];
   cfg.workBuddy = { sessions: false, phoneApprovals: false, answerElicitations: false, onlyWhenAway: false, timeoutSec: 90, alwaysAllow: false, alwaysCountdownSec: 10, showProgress: false, shareSessionTitles: false, progressDetail: 'off', showUsage: false, showToday: false, ...cfg.workBuddy };
@@ -11436,13 +11490,14 @@ const KEYED_SETTINGS_LISTS = new Set([
   '.klipper.printers',
   '.octoPrint.printers',
   '.lights.elgato',
+  '.winder.devices',
   '.bambu.printers',
   '.trueNas.servers',
 ]);
 function settingsRowKey(path, row) {
   if (!settingsRecord(row)) return null;
   if (path === '.mail.accounts') return mailHost(row) ? mailId(row) : null;
-  if (path === '.klipper.printers' || path === '.octoPrint.printers' || path === '.lights.elgato') {
+  if (path === '.klipper.printers' || path === '.octoPrint.printers' || path === '.lights.elgato' || path === '.winder.devices') {
     const host = mailHost(row);
     if (!host) return null;
     const def = path === '.klipper.printers' ? 7125 : path === '.lights.elgato' ? 9123 : 80;
