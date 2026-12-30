@@ -237,6 +237,7 @@ AddMonitor<SlackMonitor>(builder.Services);
 AddMonitor<MqttConnection>(builder.Services);
 AddMonitor<KlipperMonitor>(builder.Services);
 AddMonitor<LightsMonitor>(builder.Services);
+AddMonitor<WinderMonitor>(builder.Services);
 AddMonitor<HueMonitor>(builder.Services);
 AddMonitor<OpenRgbMonitor>(builder.Services);
 AddMonitor<GitHubStars>(builder.Services);
@@ -1331,6 +1332,20 @@ app.MapPost("/api/lights/set/{id}", async (string id, string? widget, bool? on, 
 app.MapPost("/api/lights/profile/{id}", async (string id, string? widget, HttpRequest req, OpenRgbMonitor rgb, CancellationToken ct) =>
     LightsAnswer(await rgb.LoadProfile(req.Headers["X-PhoneBox-Device"].ToString(), widget, id, ValueRateGate.Shared, ct, LightsStillAllowed(req))));
 app.MapPost("/api/lights/test", async (ElgatoLight body, LightsMonitor lights, CancellationToken ct) => Results.Json(await lights.Test(body, ct)));
+// Watch winder widget: each winder's id, name, settings and state (never its address or key), one action, and a change of its
+// settings. The agent checks the asking widget and every value. The test, which asks a typed address, stays local.
+app.MapGet("/api/winder", (HttpRequest req, WinderMonitor winder, ConfigStore cfg) =>
+{
+    var c = cfg.Get(); // one read: the switch and the winders come from the same save
+    return Results.Json(new { enabled = c.Winder.Enabled, configured = c.Winder.Devices.Count > 0, winders = winder.Snapshot(c, req.Headers["X-PhoneBox-Device"].ToString()) });
+});
+IResult WinderAnswer(WinderMonitor.Refusal? refused) =>
+    refused is null ? Results.Json(new { ok = true }) : Results.Json(new { error = refused.Error, code = refused.Code }, statusCode: refused.Status);
+app.MapPost("/api/winder/action/{id}", async (string id, string? widget, string? action, int? motor, HttpRequest req, WinderMonitor winder, CancellationToken ct) =>
+    WinderAnswer(await winder.Act(req.Headers["X-PhoneBox-Device"].ToString(), widget, id, action, motor, ValueRateGate.Shared, ct)));
+app.MapPost("/api/winder/save/{id}", async (string id, string? widget, WinderChange body, HttpRequest req, WinderMonitor winder, CancellationToken ct) =>
+    WinderAnswer(await winder.Save(req.Headers["X-PhoneBox-Device"].ToString(), widget, id, body, ValueRateGate.Shared, ct)));
+app.MapPost("/api/winder/test", async (WinderDevice body, WinderMonitor winder, CancellationToken ct) => Results.Json(await winder.Test(body, ct)));
 app.MapGet("/api/lights/hue", (HueMonitor hue) => Results.Json(hue.Pairing()));
 app.MapPost("/api/lights/hue", async (string? host, HueMonitor hue, CancellationToken ct) => Results.Json(await hue.Pair(host, ct)));
 app.MapDelete("/api/lights/hue", async (HueMonitor hue, CancellationToken ct) => { await hue.Disconnect(ct); return Results.Json(hue.Pairing()); });

@@ -50,6 +50,7 @@ internal static class SettingsSecrets
         NanConfig.Redact(settings); // and the NaN Builders API key: "apiKeySet" instead
         QuotaAccountsConfig.Redact(settings); // and the keys of the other accounts: "apiKeySet" instead
         KlipperConfig.Redact(settings); // and each Klipper printer's API key: "apiKeySet" instead
+        WinderConfig.Redact(settings); // and each watch winder's API key: "apiKeySet" instead
         BambuConfig.Redact(settings); // and each Bambu printer's access code: "accessCodeSet" instead
         OctoPrintConfig.Redact(settings); // and each OctoPrint printer's API key: "apiKeySet" instead
         TrueNasConfig.Redact(settings); // and each TrueNAS server's API key: "apiKeySet" instead

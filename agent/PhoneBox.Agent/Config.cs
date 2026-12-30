@@ -2447,6 +2447,7 @@ public sealed partial class ConfigStore(string path)
         kept |= NanConfig.KeepApiKey(proposed, current.Nan);
         kept |= QuotaAccountsConfig.KeepApiKeys(proposed, current);
         kept |= KlipperConfig.KeepApiKeys(proposed, current.Klipper);
+        kept |= WinderConfig.KeepApiKeys(proposed, current.Winder);
         kept |= BambuConfig.KeepAccessCodes(proposed, current.Bambu);
         kept |= OctoPrintConfig.KeepApiKeys(proposed, current.OctoPrint);
         kept |= TrueNasConfig.KeepApiKeys(proposed, current.TrueNas);
