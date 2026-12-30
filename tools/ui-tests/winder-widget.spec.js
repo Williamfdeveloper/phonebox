@@ -61,6 +61,82 @@ test('saving sends only what changed, in the address: the app drops a request bo
   expect(JSON.parse(new URL(call.url, 'http://x').searchParams.get('change'))).toEqual({ revision: '1', motors: [null, { steps: 4000 }, null, null] });
 });
 
+test('saving a motor sends only what changed, in the address: the app drops a request body', async ({ page }) => {
+  await open(page, config({ control: true }));
+  await page.getByLabel('Motor 2: Settings').click();
+  const form = page.locator('.wd-form');
+  await expect(form.getByLabel('Slow', { exact: true })).toBeChecked();
+  await form.getByText('Fast', { exact: true }).click();
+  await form.getByLabel('Run (min) +1').click();
+  await form.getByLabel('Wait (min) +5').click();
+  await form.getByLabel('Steps per turn').fill('4000');
+  await page.waitForTimeout(3500); // a reading in between does not take what was typed
+  await expect(form.getByLabel('Steps per turn')).toHaveValue('4000');
+  await watch(page);
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(form).toHaveCount(0);
+  const [call, ...more] = await sent(page);
+  expect(more).toEqual([]);
+  expect(call.body).toBeNull();
+  expect(JSON.parse(new URL(call.url, 'http://x').searchParams.get('change'))).toEqual({ revision: '1', motors: [null, { speed: 'rapido', runMinutes: 4, waitMinutes: 15, steps: 4000 }, null, null] });
+  await expect(motor(page, 2)).toContainText('Fast');
+});
+
+test("Run in a motor's window saves what was changed first, and Stop does not", async ({ page }) => {
+  await open(page, config({ control: true }));
+  await page.getByLabel('Motor 2: Settings').click();
+  const form = page.locator('.wd-form');
+  await form.getByText('Very fast', { exact: true }).click();
+  await watch(page);
+  await form.getByRole('button', { name: 'Stop' }).click();
+  await expect.poll(() => sent(page)).toHaveLength(1);
+  await expect(form.getByLabel('Very fast')).toBeChecked();
+  await form.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(form).toHaveCount(0);
+  const urls = (await sent(page)).map((c) => decodeURIComponent(c.url));
+  expect(urls).toHaveLength(3);
+  expect(urls[0]).toMatch(/action=stop&motor=2/);
+  expect(urls[1]).toContain('"speed":"muito_rapido"');
+  expect(urls[2]).toMatch(/action=run&motor=2/);
+  await expect(motor(page, 2)).toContainText('Running');
+});
+
+test('a motor can be tapped anywhere, also in a small widget, and its minutes stay in range', async ({ page }) => {
+  await open(page, config({ control: true }, { size: { w: 5, h: 3 } }));
+  await motor(page, 1).locator('.wd-text').click();
+  const form = page.locator('.wd-form');
+  await expect(page.locator('.wd-panel')).toContainText('Motor 1');
+  for (let i = 0; i < 4; i++) await form.getByLabel('Run (min) -1').click();
+  await expect(form.getByLabel('Run (min)', { exact: true })).toHaveValue('1');
+  await watch(page);
+  await form.getByLabel('Copy Motor 1 to all').check();
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(form).toHaveCount(0);
+  expect(JSON.parse(new URL((await sent(page))[0].url, 'http://x').searchParams.get('change'))).toEqual({ revision: '1', motors: [{ runMinutes: 1 }, null, null, null], copyFirst: true });
+});
+
+test('without the option a tap on a motor opens nothing', async ({ page }) => {
+  await open(page, config());
+  await motor(page, 1).locator('.wd-text').click();
+  await expect(page.locator('.wd-panel')).toHaveCount(0);
+});
+
+test('the settings start with the clock and send it to the motors', async ({ page }) => {
+  await open(page, config({ control: true, log: true }));
+  await page.getByLabel('Settings', { exact: true }).click();
+  const form = page.locator('.wd-form');
+  await expect(form).toContainText('14:32');
+  await watch(page);
+  await form.getByRole('button', { name: 'Send the time' }).click();
+  await expect.poll(() => sent(page)).toHaveLength(1);
+  await form.getByLabel('Time zone').selectOption('-4');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(form).toHaveCount(0);
+  const urls = (await sent(page)).map((c) => c.url);
+  expect(urls[0]).toContain('action=sync');
+  expect(JSON.parse(new URL(urls[1], 'http://x').searchParams.get('change'))).toEqual({ revision: '1', tzOffset: -4 });
+});
+
 test('equal sleep times are not sent', async ({ page }) => {
   await open(page, config({ control: true }));
   await page.getByLabel('Settings', { exact: true }).click();

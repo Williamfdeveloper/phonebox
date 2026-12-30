@@ -2677,7 +2677,25 @@ input.lt-range.temperature { --lt-track: linear-gradient(to right, #ffb066, #fff
 .wd-form input:not([type="checkbox"]), .wd-form select { width: 100%; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(128, 128, 128, .12); color: var(--text); font: inherit; font-size: 16px; }
 .wd-form select option { background: #14171d; color: #e8ecf1; }
 .wd-form pre { margin: 0; max-height: 120px; overflow: auto; font-size: 12px; white-space: pre-wrap; }
-.wd-save { position: sticky; bottom: -18px; padding: 12px 0 18px; background: inherit; display: grid; grid-template-columns: auto auto; justify-content: end; gap: 8px; }
+.wd-save { position: sticky; bottom: -18px; padding: 12px 0 18px; background: inherit; display: grid; grid-auto-flow: column; justify-content: end; gap: 8px; }
+.wd-control .wd-motor { min-height: 44px; cursor: pointer; }
+button.wd-rotor { padding: 0; background: none; border-radius: 50%; }
+.wd-clock { display: flex; align-items: center; justify-content: space-between; }
+.wd-clock b { margin-inline-end: 12px; font-size: 30px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.wd-clock .wd-btn { padding: 0 18px; }
+.wd-acts .wd-btn { padding: 0 4px; line-height: 1.1; overflow-wrap: anywhere; }
+.wd-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wd-field > span, .wd-step > span { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+.wd-speed { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.wd-form .wd-speed label { position: relative; display: block; cursor: pointer; }
+.wd-form .wd-speed input { position: absolute; top: 0; left: 0; height: 100%; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
+.wd-speed span { display: grid; place-items: center; height: 52px; padding: 0 4px; border-radius: 12px; background: rgba(128, 128, 128, .16); color: var(--text); font-size: 14px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.wd-speed input:checked + span { background: #d0a95c; color: #21190a; font-weight: 600; }
+.wd-speed input:focus + span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #d0a95c; }
+.wd-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: end; }
+.wd-step > div { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 6px; }
+.wd-form .wd-step input { padding: 0; text-align: center; font-size: 20px; font-weight: 600; -moz-appearance: textfield; }
+.wd-form .wd-step input::-webkit-inner-spin-button { display: none; }
 
 /* Internet box (widgets/isp.js): the internet provider's box. One blue for what comes down and one orange for what goes up, in
    every view; the tile is the size container, so the figures grow with it. */

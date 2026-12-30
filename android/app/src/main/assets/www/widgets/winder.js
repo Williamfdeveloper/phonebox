@@ -16,8 +16,8 @@ const LIMIT = 20000; // the winder answers a command after its motors' board has
 
 /** A watch on its rotor. What turns is an element of its own, which the GPU moves without drawing it again (old tablets). The
     ring fills up to the next run. */
-function rotor() {
-  const el = h('div', 'wd-rotor');
+function rotor(tag) {
+  const el = h(tag, 'wd-rotor');
   el.innerHTML = `<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="wd-well" cx="100" cy="100" r="93"/><circle class="wd-ring" cx="100" cy="100" r="93" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/></svg>
 <svg class="wd-turn" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="82" fill="#d9cdb6"/><rect x="76" y="27" width="48" height="146" rx="10" fill="#5a3522"/><path d="M82 34v132M118 34v132" stroke="#8a5a3c" stroke-width="1.5" stroke-dasharray="4 3"/><rect x="139" y="93" width="9" height="14" rx="2.5" fill="#a9b0b4"/><circle cx="100" cy="100" r="42" fill="#c9cfd1"/><circle cx="100" cy="100" r="36" fill="#172a45"/><path d="M100 68v7M100 125v7M68 100h7M125 100h7" stroke="#e8edf0" stroke-width="3" stroke-linecap="round"/><path d="M100 100L86 87" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M100 100l20-15" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="3.5" fill="#d0a95c"/></svg>`;
   return { el, ring: el.querySelector('.wd-ring'), turn: el.querySelector('.wd-turn') };
@@ -48,82 +48,145 @@ function changes(was, now) {
   return Object.keys(out).length ? { revision: was.revision, ...out } : null;
 }
 
-/** The settings of a winder, in a window of their own: what the widget reads meanwhile does not touch what is typed here. */
-function openSettings(winder, command) {
-  const was = winder.report;
+/** A window over the panel with a form: what the widget reads meanwhile does not touch what is typed here. `build` gets the
+    ways out and gives the form's parts, what it holds now (null when nothing was changed) and what else Save does. */
+function openWindow(kind, title, build) {
   const backdrop = h('div', 'session-backdrop'), panel = h('div', 'session-panel wd-panel');
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'true');
-  panel.setAttribute('aria-label', `${winder.name}: ${t('w.winder.settings')}`);
-  const onKey = (e) => { if (e.key === 'Escape' && !change()) dismiss(); };
+  panel.setAttribute('aria-label', `${title}: ${kind}`);
   const dismiss = () => { backdrop.remove(); document.removeEventListener('keydown', onKey); };
+  const form = h('form', 'wd-form');
+  // said here: a WebView does not always show the browser's own message
+  const valid = () => {
+    const wrong = [...form.elements].find((el) => el.willValidate && !el.checkValidity());
+    if (wrong) { toast(wrong.validationMessage, 'err', '', 5); wrong.focus(); }
+    return !wrong;
+  };
+  const { parts, change, store } = build({ dismiss, valid });
+  const onKey = (e) => { if (e.key === 'Escape' && !change()) dismiss(); };
   const close = h('button', 'session-close', icon('x'));
   close.type = 'button';
   close.setAttribute('aria-label', t('panel.close'));
   close.addEventListener('click', dismiss);
   // also what the idle return, a rebuilt panel and Back do: none of them takes what was typed
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop && !change()) dismiss(); });
-
-  const input = (type, value, more = {}) => Object.assign(h('input'), { type, required: type !== 'checkbox', ...more, [type === 'checkbox' ? 'checked' : 'value']: value });
-  const number = (value, min, max) => input('number', value, { min, max, step: 1, inputMode: 'numeric' });
-  const select = (value, options) => {
-    const el = h('select', null, ...options.map(([v, label]) => Object.assign(h('option', null, label), { value: String(v) })));
-    el.value = String(value);
-    return el;
-  };
-  const group = (title, ...fields) => h('fieldset', null, title ? h('legend', null, title) : null, h('div', 'wd-fields', ...fields)); // Chromium 80 has no grid on a fieldset
-  const field = (key, el) => h('label', el.type === 'checkbox' ? 'wd-check' : null, ...(el.type === 'checkbox' ? [el, t(key)] : [t(key), el]));
-
-  const start = input('time', was.sleepStart), end = input('time', was.sleepEnd);
-  const zone = select(was.tzOffset, Array.from({ length: 25 }, (_, i) => [i - 12, `UTC${i < 12 ? '−' : '+'}${Math.abs(i - 12)}`]));
-  const copy = input('checkbox', false);
-  const motors = was.motors.map((m) => ({
-    enabled: input('checkbox', m.enabled), speed: select(m.speed, SPEEDS.map((s) => [s, t('w.winder.speed.' + s)])),
-    steps: number(m.steps, 200, 100000), // the winder's page has no upper limit: a longer time set there can stay
-    runMinutes: number(m.runMinutes, 1, Math.max(240, m.runMinutes)), waitMinutes: number(m.waitMinutes, 0, Math.max(1440, m.waitMinutes)),
-  }));
-  const checkSleep = () => end.setCustomValidity(start.value && start.value === end.value ? t('w.winder.sleepSame') : '');
-  start.addEventListener('input', checkSleep);
-  end.addEventListener('input', checkSleep);
-
-  const change = () => changes(was, {
-    sleepStart: start.value, sleepEnd: end.value, tzOffset: +zone.value, copyFirst: copy.checked,
-    motors: motors.map((m) => ({ enabled: m.enabled.checked, speed: m.speed.value, steps: +m.steps.value, runMinutes: +m.runMinutes.value, waitMinutes: +m.waitMinutes.value })),
-  });
-
-  const save = h('button', 'wd-btn wd-go', t('s.save')), sync = h('button', 'wd-btn', t('w.winder.sync'));
+  const save = h('button', 'wd-btn wd-go', t('s.save'));
   save.type = 'submit';
-  sync.type = 'button';
-  sync.addEventListener('click', async () => {
-    sync.disabled = true;
-    if (await command('action', { action: 'sync' })) toast(t('w.winder.sent'), 'ok');
-    sync.disabled = false;
-  });
-  const form = h('form', 'wd-form',
-    group(null, field('w.winder.sleepStart', start), field('w.winder.sleepEnd', end), field('w.winder.tz', zone)),
-    motors.map((m, i) => group(t('w.winder.motor', { n: i + 1 }), field('w.winder.on', m.enabled), field('w.winder.speed', m.speed),
-      field('w.winder.steps', m.steps), field('w.winder.runMin', m.runMinutes), field('w.winder.waitMin', m.waitMinutes))),
-    field('w.winder.copy', copy),
-    winder.log?.length ? group(t('w.winder.log'), h('pre', null, winder.log.join('\n'))) : null,
-    h('div', 'wd-save', sync, save));
+  form.append(...parts.filter(Boolean), h('div', 'wd-save', save));
   form.noValidate = true;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    // said here: a WebView does not always show the browser's own message
-    const wrong = [...form.elements].find((el) => el.willValidate && !el.checkValidity());
-    if (wrong) { toast(wrong.validationMessage, 'err', '', 5); return wrong.focus(); }
-    const now = change();
-    if (!now) return dismiss();
+    if (!valid()) return;
+    if (!change()) return dismiss();
     save.disabled = true;
     // refused: the window stays, with what was typed
-    if (await command('save', { change: JSON.stringify(now) })) { toast(t('w.winder.saved'), 'ok'); dismiss(); }
+    if (await store()) { toast(t('w.winder.saved'), 'ok'); dismiss(); }
     save.disabled = false;
   });
-  panel.append(h('div', 'session-panel-head', h('span', null, t('w.winder.settings')), close), h('h2', null, winder.name), form);
+  panel.append(h('div', 'session-panel-head', h('span', null, kind), close), h('h2', null, title), form);
   backdrop.append(panel);
   document.body.append(backdrop);
   document.addEventListener('keydown', onKey);
   close.focus();
+}
+
+const input = (type, value, more = {}) => Object.assign(h('input'), { type, required: type !== 'checkbox', ...more, [type === 'checkbox' ? 'checked' : 'value']: value });
+const number = (value, min, max) => input('number', value, { min, max, step: 1, inputMode: 'numeric' });
+const select = (value, options) => {
+  const el = h('select', null, ...options.map(([v, label]) => Object.assign(h('option', null, label), { value: String(v) })));
+  el.value = String(value);
+  return el;
+};
+const group = (title, ...fields) => h('fieldset', null, title ? h('legend', null, title) : null, h('div', 'wd-fields', ...fields)); // Chromium 80 has no grid on a fieldset
+const field = (key, el) => h('label', el.type === 'checkbox' ? 'wd-check' : null, ...(el.type === 'checkbox' ? [el, t(key)] : [t(key), el]));
+const textButton = (label, click, cls = '') => {
+  const b = h('button', 'wd-btn' + cls, label);
+  b.type = 'button';
+  b.addEventListener('click', async () => { b.disabled = true; await click(); b.disabled = false; });
+  return b;
+};
+/** The fields of one motor. The winder's page has no upper limit: a longer time set there can stay. */
+const motorFields = (m) => ({
+  enabled: input('checkbox', m.enabled), speed: select(m.speed, SPEEDS.map((s) => [s, t('w.winder.speed.' + s)])), steps: number(m.steps, 200, 100000),
+  runMinutes: number(m.runMinutes, 1, Math.max(240, m.runMinutes)), waitMinutes: number(m.waitMinutes, 0, Math.max(1440, m.waitMinutes)),
+});
+const motorValues = (m) => ({ enabled: m.enabled.checked, speed: m.speed.value, steps: +m.steps.value, runMinutes: +m.runMinutes.value, waitMinutes: +m.waitMinutes.value });
+
+/** Everything a winder can be set to. */
+function openSettings(winder, command) {
+  const was = winder.report;
+  const start = input('time', was.sleepStart), end = input('time', was.sleepEnd), copy = input('checkbox', false), motors = was.motors.map(motorFields);
+  const zone = select(was.tzOffset, Array.from({ length: 25 }, (_, i) => [i - 12, `UTC${i < 12 ? '−' : '+'}${Math.abs(i - 12)}`]));
+  const checkSleep = () => end.setCustomValidity(start.value && start.value === end.value ? t('w.winder.sleepSame') : '');
+  start.addEventListener('input', checkSleep);
+  end.addEventListener('input', checkSleep);
+  const sync = textButton(t('w.winder.sync'), async () => { if (await command('action', { action: 'sync' })) toast(t('w.winder.sent'), 'ok'); });
+  openWindow(t('w.winder.settings'), winder.name, () => {
+    const change = () => changes(was, { sleepStart: start.value, sleepEnd: end.value, tzOffset: +zone.value, copyFirst: copy.checked, motors: motors.map(motorValues) });
+    return {
+      change, store: () => command('save', { change: JSON.stringify(change()) }),
+      parts: [
+        h('div', 'wd-clock', h('b', null, was.time || t('w.winder.noClock')), sync),
+        group(null, field('w.winder.tz', zone), field('w.winder.sleepStart', start), field('w.winder.sleepEnd', end)),
+        ...motors.map((m, i) => group(t('w.winder.motor', { n: i + 1 }), field('w.winder.on', m.enabled), field('w.winder.speed', m.speed),
+          field('w.winder.steps', m.steps), field('w.winder.runMin', m.runMinutes), field('w.winder.waitMin', m.waitMinutes))),
+        field('w.winder.copy', copy),
+        winder.log?.length ? group(t('w.winder.log'), h('pre', null, winder.log.join('\n'))) : null,
+      ],
+    };
+  });
+}
+
+/** One motor: its commands and its own settings, made for a finger. */
+function openMotor(winder, n, command) {
+  const was = winder.report, m = motorFields(was.motors[n - 1]), copy = input('checkbox', false);
+  // the speeds side by side instead of in a list
+  const speeds = SPEEDS.map((s) => input('radio', s, { name: 'wd-speed', checked: s === was.motors[n - 1].speed }));
+  const speed = h('div', 'wd-speed', ...speeds.map((el) => h('label', null, el, h('span', null, t('w.winder.speed.' + el.value)))));
+  speed.setAttribute('role', 'radiogroup');
+  speed.setAttribute('aria-label', t('w.winder.speed'));
+  // - and + go to the next multiple of the step, within the field's limits
+  const stepper = (key, el, step) => {
+    const go = (by) => {
+      const at = +el.value || 0, next = by > 0 ? Math.floor(at / step) * step + step : Math.ceil(at / step) * step - step;
+      el.value = Math.min(+el.max, Math.max(+el.min, next));
+      haptic();
+    };
+    const [less, more] = [['minus', -step], ['plus', step]].map(([look, by]) => {
+      const b = textButton(icon(look), () => go(by));
+      b.setAttribute('aria-label', `${t(key)} ${by > 0 ? '+' : ''}${by}`);
+      return b;
+    });
+    el.setAttribute('aria-label', t(key));
+    return h('div', 'wd-step', h('span', null, t(key)), h('div', null, less, el, more));
+  };
+  openWindow(winder.name, t('w.winder.motor', { n }), ({ dismiss, valid }) => {
+    const change = () => {
+      const now = { ...motorValues(m), speed: speeds.find((el) => el.checked)?.value || was.motors[n - 1].speed };
+      return changes(was, { copyFirst: copy.checked, motors: was.motors.map((x, i) => (i === n - 1 ? now : x)) });
+    };
+    const store = () => command('save', { change: JSON.stringify(change()) });
+    const act = async (action) => {
+      if (await command('action', { action, motor: n })) toast(t('w.winder.sent'), 'ok');
+    };
+    // it runs as this window shows it: what was changed is saved first
+    const run = textButton(t('w.winder.run'), async () => {
+      if (!valid() || (change() && !(await store()))) return;
+      dismiss();
+      await command('action', { action: 'run', motor: n });
+    }, ' wd-go');
+    return {
+      change, store,
+      parts: [
+        h('div', 'wd-acts', run, textButton(t('w.winder.stop'), () => act('stop')), textButton(t('w.winder.home'), () => act('home'))),
+        h('div', 'wd-field', h('span', null, t('w.winder.speed')), speed),
+        h('div', 'wd-pair', stepper('w.winder.runMin', m.runMinutes, 1), stepper('w.winder.waitMin', m.waitMinutes, 5)),
+        h('div', 'wd-pair', field('w.winder.on', m.enabled), field('w.winder.steps', m.steps)),
+        n === 1 ? field('w.winder.copy', copy) : null,
+      ],
+    };
+  });
 }
 
 W.winder = {
@@ -182,8 +245,17 @@ W.winder = {
         head.append(r.all.el);
       }
       for (let n = 1; n <= 4; n++) {
-        const m = { rotor: rotor(), state: h('span'), next: h('span', 'wd-next'), detail: h('span', 'wd-detail'), buttons: control ? buttons(id, n, t('w.winder.motor', { n })) : null };
+        const m = { rotor: rotor(control ? 'button' : 'div'), state: h('span'), next: h('span', 'wd-next'), detail: h('span', 'wd-detail'), buttons: control ? buttons(id, n, t('w.winder.motor', { n })) : null };
         m.el = h('div', 'wd-motor', m.rotor.el, h('div', 'wd-text', h('b', null, t('w.winder.motor', { n })), m.state, m.next, m.detail), m.buttons?.el);
+        if (control) { // the watch is the button; a finger may land anywhere beside the motor's own buttons
+          m.rotor.el.type = 'button';
+          m.rotor.el.setAttribute('aria-label', `${t('w.winder.motor', { n })}: ${t('w.winder.settings')}`);
+          m.el.addEventListener('click', (e) => {
+            if (!r.data?.report || m.buttons.el.contains(e.target)) return;
+            haptic();
+            openMotor(r.data, n, (path, query) => command(id, path, query));
+          });
+        }
         motors.push(m);
       }
       r.grid = h('div', 'wd-motors', motors.map((m) => m.el));
