@@ -114,3 +114,35 @@ test("on a 7-inch tablet a motor's text has room beside its buttons", async ({ p
   const width = await motor(page, 2).locator('.wd-text').evaluate((el) => el.getBoundingClientRect().width);
   expect(width).toBeGreaterThan(130);
 });
+
+test('with room for it each motor stands under its watch, and only a motor that runs turns', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await open(page, config({ control: true }, { size: { w: 12, h: 6 } }));
+  await expect(motor(page, 1)).toContainText('Running');
+  const seen = await page.locator('.w-winder .wd-motor').evaluateAll((all) => all.map((el) => {
+    const r = el.querySelector('.wd-rotor').getBoundingClientRect(), b = el.querySelector('.wd-btns').getBoundingClientRect();
+    return { top: Math.round(el.getBoundingClientRect().top), rotor: Math.min(r.width, r.height), under: b.top >= r.bottom, turns: getComputedStyle(el.querySelector('.wd-turn')).animationName !== 'none' };
+  }));
+  expect(new Set(seen.map((m) => m.top)).size).toBe(1);
+  for (const m of seen) { expect(m.rotor).toBeGreaterThan(100); expect(m.under).toBe(true); }
+  expect(seen.map((m) => m.turns)).toEqual([true, false, false, false]);
+  expect(await page.locator('.wd-body').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+});
+
+test('reduced motion keeps the watches still', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, config());
+  await expect(motor(page, 1)).toContainText('Running');
+  expect(await motor(page, 1).locator('.wd-turn').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+});
+
+test('a narrow, tall widget puts the watches two by two', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 860 });
+  await open(page, config({ control: true }, { size: { w: 12, h: 6 } }));
+  await expect(motor(page, 1)).toContainText('Running');
+  const at = await page.locator('.w-winder .wd-motor').evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
+  expect([new Set(at.map((p) => p[0])).size, new Set(at.map((p) => p[1])).size]).toEqual([2, 2]);
+  const rotor = await motor(page, 1).locator('.wd-rotor').evaluate((el) => Math.min(el.clientWidth, el.clientHeight));
+  expect(rotor).toBeGreaterThan(100);
+  expect(await page.locator('.wd-body').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+});

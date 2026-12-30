@@ -11,7 +11,17 @@ const SPEEDS = ['muito_lento', 'lento', 'normal', 'rapido', 'muito_rapido'];
 const ERR = (kind) => 'w.winder.err.' + (['notLocal', 'notWinder', 'oldFirmware', 'key'].includes(kind) ? kind : 'network');
 const REFUSED = { pc: 'panel.pcNoAnswer', resetting: 'w.winder.resetting', noTime: 'w.winder.noClock', key: ERR('key') };
 for (const code of ['asleep', 'disabled', 'changed', 'value', 'offline', 'unknown', 'not-allowed']) REFUSED[code] = 'w.winder.no.' + code;
+const TURN = { muito_lento: 4.8, lento: 9.6, normal: 2.4, rapido: 1.2, muito_rapido: .8 }; // seconds a drawn turn takes: the order the motors have
 const LIMIT = 20000; // the winder answers a command after its motors' board has it, and a reading may be before it
+
+/** A watch on its rotor. What turns is an element of its own, which the GPU moves without drawing it again (old tablets). The
+    ring fills up to the next run. */
+function rotor() {
+  const el = h('div', 'wd-rotor');
+  el.innerHTML = `<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="wd-well" cx="100" cy="100" r="93"/><circle class="wd-ring" cx="100" cy="100" r="93" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/></svg>
+<svg class="wd-turn" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="82" fill="#d9cdb6"/><rect x="76" y="27" width="48" height="146" rx="10" fill="#5a3522"/><path d="M82 34v132M118 34v132" stroke="#8a5a3c" stroke-width="1.5" stroke-dasharray="4 3"/><rect x="139" y="93" width="9" height="14" rx="2.5" fill="#a9b0b4"/><circle cx="100" cy="100" r="42" fill="#c9cfd1"/><circle cx="100" cy="100" r="36" fill="#172a45"/><path d="M100 68v7M100 125v7M68 100h7M125 100h7" stroke="#e8edf0" stroke-width="3" stroke-linecap="round"/><path d="M100 100L86 87" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M100 100l20-15" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="3.5" fill="#d0a95c"/></svg>`;
+  return { el, ring: el.querySelector('.wd-ring'), turn: el.querySelector('.wd-turn') };
+}
 
 /** Sends one command, never twice. Resolves to null when the winder took it, or to the text that says why not. */
 async function send(path, query) {
@@ -81,7 +91,7 @@ function openSettings(winder, command) {
     motors: motors.map((m) => ({ enabled: m.enabled.checked, speed: m.speed.value, steps: +m.steps.value, runMinutes: +m.runMinutes.value, waitMinutes: +m.waitMinutes.value })),
   });
 
-  const save = h('button', 'wd-btn', t('s.save')), sync = h('button', 'wd-btn', t('w.winder.sync'));
+  const save = h('button', 'wd-btn wd-go', t('s.save')), sync = h('button', 'wd-btn', t('w.winder.sync'));
   save.type = 'submit';
   sync.type = 'button';
   sync.addEventListener('click', async () => {
@@ -127,6 +137,13 @@ W.winder = {
     const rows = new Map(); // winder id → its parts, updated in place so a poll never takes a button from under a finger
     const busy = new Set(); // winders with a command on the way
     let shown = '';
+    // one winder with room for it: each motor under its watch, four in a row or two by two; else the motors are rows
+    const fit = () => {
+      const width = body.clientWidth, height = body.clientHeight, two = width < 620;
+      box.classList.toggle('wd-two', two);
+      box.classList.toggle('wd-tall', rows.size === 1 && (two ? width >= 300 && height >= (control ? 520 : 400) : height >= (control ? 290 : 230)));
+    };
+    if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(body);
 
     const command = async (id, path, query) => {
       if (busy.has(id)) return false;
@@ -151,6 +168,7 @@ W.winder = {
     const buttons = (id, motor, who) => {
       const [run, stop, home] = [['run', 'play'], ['stop', 'square'], ['home', 'house']].map(([action, look]) =>
         button(look, `${who}: ${t('w.winder.' + action)}`, () => command(id, 'action', motor ? { action, motor } : { action })));
+      run.classList.add('wd-go');
       return { el: h('div', 'wd-btns', run, stop, home), run, others: [stop, home] };
     };
     const build = (id) => {
@@ -164,8 +182,8 @@ W.winder = {
         head.append(r.all.el);
       }
       for (let n = 1; n <= 4; n++) {
-        const m = { state: h('span'), next: h('span', 'wd-next'), detail: h('span', 'wd-detail'), buttons: control ? buttons(id, n, t('w.winder.motor', { n })) : null };
-        m.el = h('div', 'wd-motor', h('i', 'wd-dot'), h('div', 'wd-text', h('b', null, t('w.winder.motor', { n })), m.state, m.next, m.detail), m.buttons?.el);
+        const m = { rotor: rotor(), state: h('span'), next: h('span', 'wd-next'), detail: h('span', 'wd-detail'), buttons: control ? buttons(id, n, t('w.winder.motor', { n })) : null };
+        m.el = h('div', 'wd-motor', m.rotor.el, h('div', 'wd-text', h('b', null, t('w.winder.motor', { n })), m.state, m.next, m.detail), m.buttons?.el);
         motors.push(m);
       }
       r.grid = h('div', 'wd-motors', motors.map((m) => m.el));
@@ -188,7 +206,11 @@ W.winder = {
         const x = p?.motors[i];
         if (!x) return;
         const next = x.state === 'stopped' && x.nextRunSec != null ? t('w.winder.next', { time: shortDur(x.nextRunSec * 1000) }) : null;
-        m.el.className = 'wd-motor ' + (x.state === 'running' ? 'running' : x.enabled ? '' : 'off');
+        const turns = x.state === 'running' || x.state === 'homing';
+        m.el.className = 'wd-motor ' + (turns ? 'running' : x.enabled ? '' : 'off');
+        m.rotor.turn.style.animationDuration = `${TURN[x.speed] || 2.4}s`;
+        const filled = turns ? 100 : x.nextRunSec == null ? 0 : 100 - x.nextRunSec / ((x.runMinutes + x.waitMinutes) * 60 + 30) * 100;
+        m.rotor.ring.setAttribute('stroke-dasharray', `${Math.max(0, Math.min(100, filled))} 100`);
         m.state.textContent = t('w.winder.' + x.state);
         m.next.textContent = next || '';
         m.detail.textContent = `${t('w.winder.speed.' + x.speed)} · ${x.runMinutes} / ${x.waitMinutes} min`;
@@ -211,6 +233,7 @@ W.winder = {
         rows.clear();
         for (const d of list) rows.set(d.id, build(d.id));
         body.replaceChildren(...[...rows.values()].map((r) => r.el));
+        fit();
       }
       for (const d of list) { rows.get(d.id).data = d; paint(d.id); }
     };
