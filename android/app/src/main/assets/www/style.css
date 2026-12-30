@@ -2626,6 +2626,8 @@ input.lt-range.temperature { --lt-track: linear-gradient(to right, #ffb066, #fff
 .wd-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 600; }
 .wd-text span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .wd-motors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px; }
+/* three buttons take 140px of a motor: its text needs room beside them */
+.wd-control .wd-motors { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
 .wd-motor { padding: 6px 8px; border-radius: 12px; background: rgba(128, 128, 128, .12); }
 .wd-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--dim); }
 .wd-motor.running .wd-dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(52, 208, 88, .2); }

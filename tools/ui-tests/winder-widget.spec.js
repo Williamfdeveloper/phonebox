@@ -106,3 +106,11 @@ test('the settings page never shows the saved key and stops at four winders', as
   await expect(card.locator('.winder-device')).toHaveCount(4);
   await expect(card.locator('#winderAdd')).toBeDisabled();
 });
+
+test("on a 7-inch tablet a motor's text has room beside its buttons", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await open(page, config({ control: true }, { size: { w: 12, h: 6 } }));
+  await expect(motor(page, 2)).toContainText('next run in');
+  const width = await motor(page, 2).locator('.wd-text').evaluate((el) => el.getBoundingClientRect().width);
+  expect(width).toBeGreaterThan(130);
+});

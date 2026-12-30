@@ -122,6 +122,7 @@ W.winder = {
     const control = o.control === true, want = String(o.winder || '').trim().toLowerCase();
     const body = h('div', 'wd-body', h('div', 'empty', t('w.loading')));
     box.classList.toggle('wd-small', w.w < 6 || w.h < 3);
+    box.classList.toggle('wd-control', control);
     box.append(body);
     const rows = new Map(); // winder id → its parts, updated in place so a poll never takes a button from under a finger
     const busy = new Set(); // winders with a command on the way
