@@ -59,7 +59,9 @@ public sealed class WinderMonitor : BackgroundService
     internal TimeSpan ConfigCheck { get; init; } = TimeSpan.FromSeconds(1);
     internal TimeSpan ReadLimit { get; init; } = TimeSpan.FromSeconds(4);
     /// <summary>The winder passes a command on to its motors before it answers, which takes it a second or more.</summary>
-    internal TimeSpan CommandLimit { get; init; } = TimeSpan.FromSeconds(8);
+    internal TimeSpan CommandLimit { get; init; } = TimeSpan.FromSeconds(7);
+    /// <summary>How long the motors' board takes to report what a command made of it.</summary>
+    internal TimeSpan Settle { get; init; } = TimeSpan.FromMilliseconds(300);
 
     public WinderMonitor(ConfigStore config, ILogger<WinderMonitor> log) : this(config, log, NewClient()) { }
 
@@ -159,7 +161,7 @@ public sealed class WinderMonitor : BackgroundService
         try
         {
             var report = WinderProtocol.Parse(await Get(d, "status", ct));
-            slot.Last = new(Connected, null, report, withLog ? WinderProtocol.ParseLog(await Get(d, "log", ct)) : null);
+            slot.Last = new(Connected, null, report, withLog ? WinderProtocol.ParseLog(await Get(d, "log", ct)) : slot.Last.Log);
             slot.Wait = TimeSpan.Zero;
             slot.Due = DateTime.UtcNow + PollEvery;
         }
@@ -202,10 +204,16 @@ public sealed class WinderMonitor : BackgroundService
             // Settings may have changed while this waited: what was taken away then is not sent any more
             if (Controlled(_config.GetLive().Config, deviceId, widget, id) is not { } still || KeyOf(still) != KeyOf(d)) return NotAllowed;
             var (status, body) = await Ask(d, HttpMethod.Post, path, form, CommandLimit, ct);
-            slot.Due = DateTime.MinValue; // what it made of it is read next
+            slot.Due = DateTime.MinValue;
             if (status == HttpStatusCode.OK)
             {
                 if (form is not null) slot.Last = slot.Last with { State = Connected, ErrorKind = null, Report = WinderProtocol.Parse(body) };
+                else
+                {
+                    // the phone sees what the command did with its answer; the command went through, whatever this reading says
+                    await Task.Delay(Settle, CancellationToken.None);
+                    await Read(d, slot, false, CancellationToken.None);
+                }
                 return null;
             }
             return FromWinder.GetValueOrDefault(Code(body) ?? "") ?? Unknown;
@@ -233,7 +241,9 @@ public sealed class WinderMonitor : BackgroundService
     private async Task<string> Get(WinderDevice d, string path, CancellationToken ct)
     {
         var (status, body) = await Ask(d, HttpMethod.Get, path, null, ReadLimit, ct);
-        return status == HttpStatusCode.OK ? body : throw new HttpRequestException("status", null, status);
+        if (status == HttpStatusCode.OK) return body;
+        // the firmware from before the API says exactly this; any other device has its own page for a missing address
+        throw status == HttpStatusCode.NotFound && body.Trim() == "Nao encontrado" ? new OldFirmwareException() : new HttpRequestException("status", null, status);
     }
 
     private async Task<(HttpStatusCode Status, string Body)> Ask(WinderDevice d, HttpMethod method, string path, IReadOnlyList<KeyValuePair<string, string>>? form, TimeSpan time, CancellationToken ct)
@@ -261,11 +271,13 @@ public sealed class WinderMonitor : BackgroundService
         catch (JsonException) { return null; }
     }
 
-    /// <summary>True for a failure to connect: the winder cannot have got the command.</summary>
+    private sealed class OldFirmwareException : Exception;
+
+    /// <summary>True for a failure to connect: the winder cannot have got the command. A TimeoutException is the connection's own limit; an answer that takes too long is a cancel without one.</summary>
     private static bool NeverSent(Exception e)
     {
         for (var x = e; x is not null; x = x.InnerException)
-            if (x is KlipperMonitor.NotLocalException or SocketException { SocketErrorCode: SocketError.ConnectionRefused or SocketError.HostNotFound or SocketError.TryAgain or SocketError.NoData or SocketError.HostUnreachable or SocketError.NetworkUnreachable }) return true;
+            if (x is KlipperMonitor.NotLocalException or TimeoutException or SocketException { SocketErrorCode: SocketError.ConnectionRefused or SocketError.HostNotFound or SocketError.TryAgain or SocketError.NoData or SocketError.HostUnreachable or SocketError.NetworkUnreachable }) return true;
         return false;
     }
 
@@ -273,7 +285,7 @@ public sealed class WinderMonitor : BackgroundService
     private static string KindOf(Exception e) => e switch
     {
         HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } => "key",
-        HttpRequestException { StatusCode: HttpStatusCode.NotFound } => "oldFirmware",
+        OldFirmwareException => "oldFirmware",
         HttpRequestException { StatusCode: not null } or JsonException => "notWinder",
         _ => KlipperMonitor.ErrorKind(e) == "notLocal" ? "notLocal" : "network",
     };

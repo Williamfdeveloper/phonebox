@@ -126,7 +126,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "A watch winder on your network (QuadWatchWinder with an ESP32): each motor's state and settings and, if you allow it, buttons to run, stop and home the motors and to change the settings. Set it up in Settings › Connections › Watch winders.": "Um watch winder na sua rede (QuadWatchWinder com ESP32): o estado e os ajustes de cada motor e, se você permitir, botões para rodar, parar e levar os motores para home e para mudar os ajustes. Configure em Definições › Ligações › Watch winders.",
       "Winder name (empty = all winders)": "Nome do winder (vazio = todos)",
       "Allow controlling the winder from the phone": "Permitir controlar o winder pelo telemóvel",
-      "Show the winder's last messages in its settings": "Mostrar as últimas mensagens do winder nos ajustes"
+      "Show the winder's last messages in its settings": "Mostrar as últimas mensagens do winder nos ajustes",
+      "Watch winder": "Watch winder"
     }
   },
   "pt-BR": {
@@ -192,7 +193,75 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "A watch winder on your network (QuadWatchWinder with an ESP32): each motor's state and settings and, if you allow it, buttons to run, stop and home the motors and to change the settings. Set it up in Settings › Connections › Watch winders.": "Um watch winder na sua rede (QuadWatchWinder com ESP32): o estado e os ajustes de cada motor e, se você permitir, botões para rodar, parar e levar os motores para home e para mudar os ajustes. Configure em Configurações › Conexões › Watch winders.",
       "Winder name (empty = all winders)": "Nome do winder (vazio = todos)",
       "Allow controlling the winder from the phone": "Permitir controlar o winder pelo celular",
-      "Show the winder's last messages in its settings": "Mostrar as últimas mensagens do winder nos ajustes"
+      "Show the winder's last messages in its settings": "Mostrar as últimas mensagens do winder nos ajustes",
+      "Watch winder": "Watch winder"
+    }
+  },
+  "el": {
+    "strings": {
+      "s.winder.title": "Κουρδιστήρια ρολογιών",
+      "s.winder.enable": "Ανάγνωση κουρδιστηριών ρολογιών (για το widget Κουρδιστήρι ρολογιών)",
+      "s.winder.hint": "Για ένα QuadWatchWinder στο τοπικό σας δίκτυο. Εισαγάγετε τη διεύθυνση IP και το κλειδί API από τη σελίδα του ίδιου του κουρδιστηριού (ανοίξτε το winder.local ή τη διεύθυνση IP του σε πρόγραμμα περιήγησης) και πατήστε Δοκιμή. Δεσμεύστε τη διεύθυνση στον δρομολογητή ώστε να μην αλλάζει. Το κλειδί μένει σε αυτόν τον υπολογιστή και δεν φτάνει ποτέ στο τηλέφωνο. Ο έλεγχος γίνεται μόνο από widget του οποίου η επιλογή το επιτρέπει, και είναι αρχικά απενεργοποιημένη.",
+      "s.winder.add": "＋ Προσθήκη κουρδιστηριού",
+      "s.winder.key": "Κλειδί API",
+      "s.winder.testOk": "Το κουρδιστήρι βρέθηκε",
+      "w.winder.turnOn": "Ενεργοποιήστε τα κουρδιστήρια στις Ρυθμίσεις › Συνδέσεις › Κουρδιστήρια ρολογιών",
+      "w.winder.none": "Προσθέστε ένα κουρδιστήρι στις Ρυθμίσεις › Συνδέσεις › Κουρδιστήρια ρολογιών",
+      "w.winder.notFound": "Κανένα κουρδιστήρι με αυτό το όνομα",
+      "w.winder.err.network": "Δεν είναι δυνατή η πρόσβαση στο κουρδιστήρι. Ελέγξτε τη διεύθυνση IP και ότι είναι στο δίκτυο.",
+      "w.winder.err.notLocal": "Αυτή η διεύθυνση δεν είναι στο τοπικό σας δίκτυο. Εισαγάγετε την τοπική διεύθυνση IP του κουρδιστηριού.",
+      "w.winder.err.notWinder": "Κάτι απάντησε, αλλά δεν είναι κουρδιστήρι ρολογιών. Ελέγξτε τη διεύθυνση.",
+      "w.winder.err.oldFirmware": "Το λογισμικό αυτού του κουρδιστηριού δεν έχει ακόμη API. Ενημερώστε το ESP32.",
+      "w.winder.err.key": "Το κουρδιστήρι δεν δέχεται το κλειδί API. Αντιγράψτε το ξανά από τη σελίδα του.",
+      "w.winder.motor": "Κινητήρας {n}",
+      "w.winder.running": "Περιστρέφεται",
+      "w.winder.homing": "Πηγαίνει στην αρχική θέση",
+      "w.winder.stopped": "Σταματημένος",
+      "w.winder.asleep": "Σε ύπνο",
+      "w.winder.disabled": "Απενεργοποιημένος",
+      "w.winder.unknown": "Δεν υπάρχουν ακόμη πληροφορίες",
+      "w.winder.next": "επόμενη περιστροφή σε {time}",
+      "w.winder.sleepUntil": "Ώρες ύπνου έως {time}",
+      "w.winder.resetting": "Γίνεται επαναφορά του κουρδιστηριού",
+      "w.winder.noClock": "Το κουρδιστήρι δεν γνωρίζει ακόμη την ώρα",
+      "w.winder.run": "Εκκίνηση",
+      "w.winder.stop": "Διακοπή",
+      "w.winder.home": "Στην αρχική θέση",
+      "w.winder.all": "Όλοι οι κινητήρες",
+      "w.winder.settings": "Ρυθμίσεις",
+      "w.winder.sleepStart": "Ύπνος από",
+      "w.winder.sleepEnd": "Ύπνος έως",
+      "w.winder.tz": "Ζώνη ώρας",
+      "w.winder.sleepSame": "Οι δύο ώρες ύπνου πρέπει να διαφέρουν",
+      "w.winder.on": "Κινητήρας ενεργός",
+      "w.winder.steps": "Βήματα ανά στροφή",
+      "w.winder.speed": "Ταχύτητα",
+      "w.winder.runMin": "Περιστροφή (λεπτά)",
+      "w.winder.waitMin": "Αναμονή (λεπτά)",
+      "w.winder.speed.muito_lento": "Πολύ αργή",
+      "w.winder.speed.lento": "Αργή",
+      "w.winder.speed.normal": "Κανονική",
+      "w.winder.speed.rapido": "Γρήγορη",
+      "w.winder.speed.muito_rapido": "Πολύ γρήγορη",
+      "w.winder.copy": "Αντιγραφή του Κινητήρα 1 σε όλους",
+      "w.winder.sync": "Αποστολή της ώρας στους κινητήρες",
+      "w.winder.log": "Τελευταία μηνύματα",
+      "w.winder.sent": "Έγινε",
+      "w.winder.saved": "Αποθηκεύτηκε στο κουρδιστήρι",
+      "w.winder.no.asleep": "Το κουρδιστήρι είναι στις ώρες ύπνου του",
+      "w.winder.no.disabled": "Ο κινητήρας είναι απενεργοποιημένος",
+      "w.winder.no.changed": "Οι ρυθμίσεις του κουρδιστηριού άλλαξαν από αλλού. Ανοίξτε τις ξανά.",
+      "w.winder.no.value": "Το κουρδιστήρι δεν δέχεται αυτήν την τιμή",
+      "w.winder.no.offline": "Δεν είναι δυνατή η πρόσβαση στο κουρδιστήρι. Δεν στάλθηκε τίποτα.",
+      "w.winder.no.unknown": "Το κουρδιστήρι δεν επιβεβαίωσε. Ίσως το έκανε: ελέγξτε πριν δοκιμάσετε ξανά.",
+      "w.winder.no.not-allowed": "Αυτό το widget δεν επιτρέπεται να ελέγχει το κουρδιστήρι"
+    },
+    "catalog": {
+      "A watch winder on your network (QuadWatchWinder with an ESP32): each motor's state and settings and, if you allow it, buttons to run, stop and home the motors and to change the settings. Set it up in Settings › Connections › Watch winders.": "Ένα κουρδιστήρι ρολογιών στο δίκτυό σας (QuadWatchWinder με ESP32): η κατάσταση και οι ρυθμίσεις κάθε κινητήρα και, αν το επιτρέψετε, κουμπιά για εκκίνηση, διακοπή και επιστροφή των κινητήρων στην αρχική θέση και για αλλαγή των ρυθμίσεων. Ρυθμίστε το στις Ρυθμίσεις › Συνδέσεις › Κουρδιστήρια ρολογιών.",
+      "Winder name (empty = all winders)": "Όνομα κουρδιστηριού (κενό = όλα)",
+      "Allow controlling the winder from the phone": "Να επιτρέπεται ο έλεγχος του κουρδιστηριού από το τηλέφωνο",
+      "Show the winder's last messages in its settings": "Εμφάνιση των τελευταίων μηνυμάτων του κουρδιστηριού στις ρυθμίσεις του",
+      "Watch winder": "Κουρδιστήρι ρολογιών"
     }
   }
 }));

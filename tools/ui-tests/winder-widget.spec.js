@@ -67,6 +67,8 @@ test('equal sleep times are not sent', async ({ page }) => {
   await watch(page);
   await page.getByLabel('Sleep until').fill('22:00');
   await page.locator('.wd-form').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText("The two sleep times must be different")).toBeVisible();
+  await page.locator(".session-backdrop").click({ position: { x: 2, y: 2 } }); // a stray tap keeps what was typed
   await expect(page.locator('.wd-form')).toBeVisible();
   expect(await sent(page)).toEqual([]);
 });

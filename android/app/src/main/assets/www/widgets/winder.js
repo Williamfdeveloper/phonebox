@@ -9,7 +9,7 @@ import { every } from './helpers.js';
 
 const SPEEDS = ['muito_lento', 'lento', 'normal', 'rapido', 'muito_rapido'];
 const ERR = (kind) => 'w.winder.err.' + (['notLocal', 'notWinder', 'oldFirmware', 'key'].includes(kind) ? kind : 'network');
-const REFUSED = { resetting: 'w.winder.resetting', noTime: 'w.winder.noClock', key: ERR('key') };
+const REFUSED = { pc: 'panel.pcNoAnswer', resetting: 'w.winder.resetting', noTime: 'w.winder.noClock', key: ERR('key') };
 for (const code of ['asleep', 'disabled', 'changed', 'value', 'offline', 'unknown', 'not-allowed']) REFUSED[code] = 'w.winder.no.' + code;
 const LIMIT = 20000; // the winder answers a command after its motors' board has it, and a reading may be before it
 
@@ -22,7 +22,7 @@ async function send(path, query) {
     try {
       const r = await fetch(`${API}/winder/${path}?${new URLSearchParams(query)}`, { method: 'POST', cache: 'no-store', signal: ctl.signal, headers: { ...PANEL_HEADERS, 'X-PhoneBox-Timeout': String(LIMIT) } });
       if (r.ok) return null;
-      const { code } = await r.json().catch(() => ({}));
+      const answer = await r.json().catch(() => ({})), code = answer.code || (answer.error === 'offline' ? 'pc' : r.status === 403 ? 'not-allowed' : '');
       return r.status === 429 ? tp('Too many taps. Try again in a moment.') : t(REFUSED[code] || REFUSED.unknown);
     } catch (_) { return t(REFUSED.unknown); }
   })();
@@ -45,13 +45,14 @@ function openSettings(winder, command) {
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'true');
   panel.setAttribute('aria-label', `${winder.name}: ${t('w.winder.settings')}`);
-  const onKey = (e) => { if (e.key === 'Escape') dismiss(); };
+  const onKey = (e) => { if (e.key === 'Escape' && !change()) dismiss(); };
   const dismiss = () => { backdrop.remove(); document.removeEventListener('keydown', onKey); };
   const close = h('button', 'session-close', icon('x'));
   close.type = 'button';
   close.setAttribute('aria-label', t('panel.close'));
   close.addEventListener('click', dismiss);
-  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) dismiss(); });
+  // also what the idle return, a rebuilt panel and Back do: none of them takes what was typed
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop && !change()) dismiss(); });
 
   const input = (type, value, more = {}) => Object.assign(h('input'), { type, required: type !== 'checkbox', ...more, [type === 'checkbox' ? 'checked' : 'value']: value });
   const number = (value, min, max) => input('number', value, { min, max, step: 1, inputMode: 'numeric' });
@@ -60,18 +61,25 @@ function openSettings(winder, command) {
     el.value = String(value);
     return el;
   };
+  const group = (title, ...fields) => h('fieldset', null, title ? h('legend', null, title) : null, h('div', 'wd-fields', ...fields)); // Chromium 80 has no grid on a fieldset
   const field = (key, el) => h('label', el.type === 'checkbox' ? 'wd-check' : null, ...(el.type === 'checkbox' ? [el, t(key)] : [t(key), el]));
 
   const start = input('time', was.sleepStart), end = input('time', was.sleepEnd);
-  const zone = select(was.tzOffset, Array.from({ length: 27 }, (_, i) => [i - 12, `UTC${i < 12 ? '−' : '+'}${Math.abs(i - 12)}`]));
+  const zone = select(was.tzOffset, Array.from({ length: 25 }, (_, i) => [i - 12, `UTC${i < 12 ? '−' : '+'}${Math.abs(i - 12)}`]));
   const copy = input('checkbox', false);
   const motors = was.motors.map((m) => ({
     enabled: input('checkbox', m.enabled), speed: select(m.speed, SPEEDS.map((s) => [s, t('w.winder.speed.' + s)])),
-    steps: number(m.steps, 200, 100000), runMinutes: number(m.runMinutes, 1, 240), waitMinutes: number(m.waitMinutes, 0, 1440),
+    steps: number(m.steps, 200, 100000), // the winder's page has no upper limit: a longer time set there can stay
+    runMinutes: number(m.runMinutes, 1, Math.max(240, m.runMinutes)), waitMinutes: number(m.waitMinutes, 0, Math.max(1440, m.waitMinutes)),
   }));
   const checkSleep = () => end.setCustomValidity(start.value && start.value === end.value ? t('w.winder.sleepSame') : '');
   start.addEventListener('input', checkSleep);
   end.addEventListener('input', checkSleep);
+
+  const change = () => changes(was, {
+    sleepStart: start.value, sleepEnd: end.value, tzOffset: +zone.value, copyFirst: copy.checked,
+    motors: motors.map((m) => ({ enabled: m.enabled.checked, speed: m.speed.value, steps: +m.steps.value, runMinutes: +m.runMinutes.value, waitMinutes: +m.waitMinutes.value })),
+  });
 
   const save = h('button', 'wd-btn', t('s.save')), sync = h('button', 'wd-btn', t('w.winder.sync'));
   save.type = 'submit';
@@ -82,22 +90,23 @@ function openSettings(winder, command) {
     sync.disabled = false;
   });
   const form = h('form', 'wd-form',
-    h('fieldset', null, field('w.winder.sleepStart', start), field('w.winder.sleepEnd', end), field('w.winder.tz', zone)),
-    motors.map((m, i) => h('fieldset', null, h('legend', null, t('w.winder.motor', { n: i + 1 })), field('w.winder.on', m.enabled), field('w.winder.speed', m.speed),
+    group(null, field('w.winder.sleepStart', start), field('w.winder.sleepEnd', end), field('w.winder.tz', zone)),
+    motors.map((m, i) => group(t('w.winder.motor', { n: i + 1 }), field('w.winder.on', m.enabled), field('w.winder.speed', m.speed),
       field('w.winder.steps', m.steps), field('w.winder.runMin', m.runMinutes), field('w.winder.waitMin', m.waitMinutes))),
     field('w.winder.copy', copy),
-    winder.log?.length ? h('fieldset', null, h('legend', null, t('w.winder.log')), h('pre', null, winder.log.join('\n'))) : null,
+    winder.log?.length ? group(t('w.winder.log'), h('pre', null, winder.log.join('\n'))) : null,
     h('div', 'wd-save', sync, save));
+  form.noValidate = true;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const change = changes(was, {
-      sleepStart: start.value, sleepEnd: end.value, tzOffset: +zone.value, copyFirst: copy.checked,
-      motors: motors.map((m) => ({ enabled: m.enabled.checked, speed: m.speed.value, steps: +m.steps.value, runMinutes: +m.runMinutes.value, waitMinutes: +m.waitMinutes.value })),
-    });
-    if (!change) return dismiss();
+    // said here: a WebView does not always show the browser's own message
+    const wrong = [...form.elements].find((el) => el.willValidate && !el.checkValidity());
+    if (wrong) { toast(wrong.validationMessage, 'err', '', 5); return wrong.focus(); }
+    const now = change();
+    if (!now) return dismiss();
     save.disabled = true;
     // refused: the window stays, with what was typed
-    if (await command('save', { change: JSON.stringify(change) })) { toast(t('w.winder.saved'), 'ok'); dismiss(); }
+    if (await command('save', { change: JSON.stringify(now) })) { toast(t('w.winder.saved'), 'ok'); dismiss(); }
     save.disabled = false;
   });
   panel.append(h('div', 'session-panel-head', h('span', null, t('w.winder.settings')), close), h('h2', null, winder.name), form);

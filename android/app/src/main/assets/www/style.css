@@ -2617,8 +2617,11 @@ input.lt-range.temperature { --lt-track: linear-gradient(to right, #ffb066, #fff
 /* ---------- Watch winder ---------- */
 .w.w-winder { padding: 12px 14px; }
 .wd-body { height: 100%; display: flex; flex-direction: column; gap: 14px; overflow-x: hidden; overflow-y: auto; touch-action: pan-x pan-y; }
-.wd-winder { flex: none; margin: auto 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.wd-head, .wd-motor { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wd-winder { flex: none; margin: auto 0; min-width: 0; }
+.wd-winder > * + * { margin-top: 8px; }
+/* margins and grids: Chromium 80 has no gap in a flex box */
+.wd-head, .wd-motor { display: flex; align-items: center; min-width: 0; }
+.wd-dot + .wd-text { margin-inline-start: 10px; }
 .wd-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .wd-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 600; }
 .wd-text span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -2627,7 +2630,7 @@ input.lt-range.temperature { --lt-track: linear-gradient(to right, #ffb066, #fff
 .wd-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--dim); }
 .wd-motor.running .wd-dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(52, 208, 88, .2); }
 .wd-motor.off { opacity: .6; }
-.wd-btns { flex: none; display: flex; gap: 4px; }
+.wd-btns { flex: none; display: grid; grid-auto-flow: column; gap: 4px; }
 .wd-btn { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 10px; border-radius: 12px; background: rgba(128, 128, 128, .22); font-size: 14px; font-weight: 600; }
 .wd-btn:active { background: var(--ok); color: #06080b; }
 .wd-btn:disabled { opacity: .35; }
@@ -2639,16 +2642,17 @@ input.lt-range.temperature { --lt-track: linear-gradient(to right, #ffb066, #fff
 .wd-small .wd-motors { grid-template-columns: 1fr 1fr; }
 .wd-motors[hidden] { display: none; }
 .wd-panel { width: min(720px, 100%); }
-.wd-form { display: flex; flex-direction: column; gap: 12px; }
-.wd-form fieldset { margin: 0; padding: 10px 12px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.wd-form > * + * { margin-top: 12px; }
+.wd-form fieldset { margin-right: 0; margin-bottom: 0; margin-left: 0; padding: 10px 12px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
+.wd-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
 .wd-form legend { padding: 0 6px; font-weight: 600; }
-.wd-form label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted); }
-.wd-form label.wd-check { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: inherit; }
+.wd-form label { display: grid; gap: 4px; align-content: start; min-width: 0; font-size: 12px; color: var(--muted); }
+.wd-form label.wd-check { grid-template-columns: auto 1fr; align-items: center; align-content: center; gap: 8px; min-height: 44px; font-size: 14px; color: inherit; }
 .wd-form .wd-check input { width: 22px; height: 22px; }
 .wd-form input:not([type="checkbox"]), .wd-form select { width: 100%; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(128, 128, 128, .12); color: var(--text); font: inherit; font-size: 16px; }
 .wd-form select option { background: #14171d; color: #e8ecf1; }
 .wd-form pre { margin: 0; max-height: 120px; overflow: auto; font-size: 12px; white-space: pre-wrap; }
-.wd-save { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.wd-save { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 8px; }
 
 /* Internet box (widgets/isp.js): the internet provider's box. One blue for what comes down and one orange for what goes up, in
    every view; the tile is the size container, so the figures grow with it. */

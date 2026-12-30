@@ -73,7 +73,7 @@ internal static partial class WinderProtocol
 
         if (c.SleepStart is { } start) Add("sleepStart", start, ClockShape().IsMatch(start) && start != c.SleepEnd);
         if (c.SleepEnd is { } end) Add("sleepEnd", end, ClockShape().IsMatch(end));
-        Number("tzOffset", c.TzOffset, -12, 14);
+        Number("tzOffset", c.TzOffset, -12, 12);
         for (var i = 0; i < (c.Motors?.Count ?? 0); i++)
         {
             if (c.Motors![i] is not { } m) continue;

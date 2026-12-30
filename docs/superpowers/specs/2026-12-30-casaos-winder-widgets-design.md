@@ -69,7 +69,7 @@ a configuração, e o ESP32 informa o estado de cada motor e o tempo até o pró
    ela só é enviada ao endereço para o qual foi salva.
 1. O agente usa só a API v1. Um winder com firmware antigo responde 404, e o widget pede para atualizar o firmware.
 2. Salvar leva a `revision` lida. Se alguém mudou a configuração depois da leitura, o winder recusa e o widget avisa.
-3. O agente consulta o winder no máximo a cada 3 s, só com o widget na tela, uma requisição por vez.
+3. O agente consulta o winder no máximo a cada 3 s, só com o widget em uma página ativa, uma requisição por vez.
 4. Um comando sem resposta não é repetido sozinho; o widget avisa que não sabe se foi executado.
 5. Estado desconhecido aparece como "sem informação", nunca como um palpite.
 6. Rodar durante a soneca é recusado. O widget avisa isso antes do toque.

@@ -121,7 +121,7 @@ public sealed class WinderTests
     {
         foreach (var bad in new[] { new WinderMotorChange(null, 199, null, null, null), new(null, 100001, null, null, null), new(null, null, "turbo", null, null), new(null, null, null, 0, null), new(null, null, null, 241, null), new(null, null, null, null, -1), new(null, null, null, null, 1441) })
             Assert.Null(Form(Change(bad)));
-        foreach (var bad in new WinderChange[] { new("1", "7:00", null, null, null, false), new("1", "24:00", null, null, null, false), new("1", "07:00", "07:00", null, null, false), new("1", null, null, 15, null, false), new("1", null, null, null, null, false), new(null, null, null, 1, null, false), new("1&x=2", null, null, 1, null, false) })
+        foreach (var bad in new WinderChange[] { new("1", "7:00", null, null, null, false), new("1", "24:00", null, null, null, false), new("1", "07:00", "07:00", null, null, false), new("1", null, null, 13, null, false), new("1", null, null, null, null, false), new(null, null, null, 1, null, false), new("1&x=2", null, null, 1, null, false) })
             Assert.Null(Form(bad));
         Assert.Null(Form(Change(null, null, null, null, new(true, null, null, null, null))));
     }
@@ -137,13 +137,14 @@ public sealed class WinderTests
         public readonly List<string> Calls = [];
         public Func<HttpRequestMessage, Task<HttpResponseMessage>>? Override;
         public int Busiest;
+        public string[] Sent => Calls.Where(c => c.StartsWith("POST")).ToArray();
         private int _now;
 
         public Fixture(bool enabled = true, bool control = true, string winder = "", bool page = true, bool log = false)
         {
             Write(enabled, control, winder, page, log);
             Config = new ConfigStore(_file, TimeSpan.Zero);
-            Monitor = new(Config, NullLogger<WinderMonitor>.Instance, new HttpClient(this, false)) { PollEvery = TimeSpan.Zero, CommandLimit = TimeSpan.FromMilliseconds(400) };
+            Monitor = new(Config, NullLogger<WinderMonitor>.Instance, new HttpClient(this, false)) { PollEvery = TimeSpan.Zero, CommandLimit = TimeSpan.FromMilliseconds(400), Settle = TimeSpan.Zero };
         }
 
         public void Write(bool enabled = true, bool control = true, string winder = "", bool page = true, bool log = false)
@@ -192,7 +193,7 @@ public sealed class WinderTests
     {
         var f = new Fixture();
         Assert.Null(await f.Act(action, motor));
-        Assert.Equal([$"POST http://192.168.1.90/api/v1/{path}"], f.Calls);
+        Assert.Equal([$"POST http://192.168.1.90/api/v1/{path}"], f.Sent);
     }
 
     [Theory]
@@ -221,6 +222,17 @@ public sealed class WinderTests
         Assert.Equal("unknown", (await f.Act("run", 1))!.Code);
         f = new Fixture { Override = _ => throw new HttpRequestException("refused", new SocketException((int)SocketError.ConnectionRefused)) };
         Assert.Equal("offline", (await f.Act("run", 1))!.Code); // nothing was sent
+        f = new Fixture { Override = _ => throw new TaskCanceledException("connect", new TimeoutException()) };
+        Assert.Equal("offline", (await f.Act("run", 1))!.Code); // switched off: the connection timed out
+    }
+
+    [Fact]
+    public async Task WhatACommandMadeOfTheWinderIsReadBeforeItsAnswer()
+    {
+        var f = new Fixture();
+        Assert.Null(await f.Act("run", 2));
+        Assert.Equal(["POST http://192.168.1.90/api/v1/motors/2/run", "GET http://192.168.1.90/api/v1/status"], f.Calls);
+        Assert.Equal("connected", f.Desk.State);
     }
 
     [Fact]
@@ -261,7 +273,7 @@ public sealed class WinderTests
         first.SetResult(Json("""{"ok":true}"""));
         Assert.Null(await running);
         Assert.Equal(403, (await waiting)!.Status);
-        Assert.Single(f.Calls);
+        Assert.Single(f.Sent);
     }
 
     [Theory]
@@ -284,7 +296,7 @@ public sealed class WinderTests
         var gate = new ValueRateGate(() => 1000);
         for (var i = 0; i < 4; i++) Assert.Null(await f.Act("home", gate: gate));
         Assert.Equal(429, (await f.Act("home", gate: gate))!.Status);
-        Assert.Equal(4, f.Calls.Count);
+        Assert.Equal(4, f.Sent.Length);
     }
 
     [Fact]
@@ -318,6 +330,7 @@ public sealed class WinderTests
     [Theory]
     [InlineData(401, "{}", "key")]
     [InlineData(404, "Nao encontrado", "oldFirmware")]
+    [InlineData(404, "<html>Not Found</html>", "notWinder")] // a printer or a router that got the winder's address
     [InlineData(500, "", "notWinder")]
     [InlineData(200, "<html>router</html>", "notWinder")]
     public async Task AFailedReadSaysWhatIsWrong(int status, string body, string kind)
