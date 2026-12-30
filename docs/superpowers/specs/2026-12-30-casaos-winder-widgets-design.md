@@ -1,6 +1,6 @@
 # Widgets CasaOS e Watch Winder: desenho
 
-Status: aguardando aprovação. Nada foi programado.
+Status: aprovado em 2026-12-30. Revisto no mesmo dia: o autor aprovou criar uma API no firmware do ESP32.
 
 ## Objetivo
 
@@ -10,7 +10,7 @@ nada da casa do autor fica no código.
 
 ## Fora desta versão
 
-- Mudar os firmwares do ESP32 e do Uno.
+- Mudar o firmware do Uno, o site do winder ou os horários e ciclos do ESP32. O ESP32 só ganha a API v1.
 - Ligar, parar ou instalar apps do CasaOS pelo tablet (só leitura).
 - Factory Reset pelo tablet: apaga o Wi-Fi e toda a configuração. Continua só no site do winder.
 - Controle fora da rede local, login no winder, nome e ícone próprios do app.
@@ -57,29 +57,22 @@ Tablet (app) <-- conexão pareada --> Agente PhoneBox --HTTP--> ESP32 --serial--
 - Mudanças só valem ao tocar em **Salvar**. Uma atualização automática nunca apaga o que está sendo editado.
 - Em tamanho pequeno, o widget mostra o resumo e os botões gerais; os motores rolam na horizontal.
 
-### Comandos do ESP32 usados
+### API do ESP32
 
-| Ação | Rota |
-|---|---|
-| Ler configuração, hora e log | `GET /get_config`, `/time`, `/uno_log` |
-| Salvar; copiar o Motor 1 para todos | `POST /save_config` (`action=applyGlobal` para copiar) |
-| Rodar, parar ou home de um motor | `POST /motor_action` (`motor`, `action`) |
-| Todos | `POST /run_all`, `/stop_all`, `/home_all` |
-| Sincronizar hora | `POST /sync_now` |
+O winder ganha a API v1 (`/api/v1/`, descrita em `docs/API.md` do projeto QuadWatchWinder). Rodar, parar e home não mudam
+a configuração, e o ESP32 informa o estado de cada motor e o tempo até o próximo giro. O site continua com as rotas antigas.
 
 ### Regras
 
-1. `save_config`, `motor_action` e `run_all` releem o formulário inteiro no ESP32, e um motor sem o campo `mN_enabled`
-   é desativado. Antes de cada um, o agente lê `/get_config` e envia **a configuração completa**. Se a leitura falhar, o
-   comando não é enviado.
-2. O fuso vai sempre junto: sem ele, `save_config` grava 0.
-3. Os comandos vão um por vez. O ESP32 atende uma conexão por vez, e o agente o consulta no máximo a cada 3 s, só com
-   o widget na tela e uma única vez para todos os aparelhos.
+0. Toda chamada leva a chave de API do winder (`X-Api-Key`). O winder sorteia a chave e a mostra na página dele; a pessoa a
+   cola nos ajustes do PhoneBox. O PhoneBox a guarda como segredo: nem o tablet nem a página de ajustes a recebem de volta, e
+   ela só é enviada ao endereço para o qual foi salva.
+1. O agente usa só a API v1. Um winder com firmware antigo responde 404, e o widget pede para atualizar o firmware.
+2. Salvar leva a `revision` lida. Se alguém mudou a configuração depois da leitura, o winder recusa e o widget avisa.
+3. O agente consulta o winder no máximo a cada 3 s, só com o widget na tela, uma requisição por vez.
 4. Um comando sem resposta não é repetido sozinho; o widget avisa que não sabe se foi executado.
-5. O ESP32 não informa o estado de cada motor. O widget deduz pelas 10 últimas linhas do Uno: `RUN`, `HALF`, `REV` e
-   `ENDWAIT` = girando; `STOP` = parado; `TIME OFF` = fora do horário; `CFG OFF` = desativado. Sem linha do motor, mostra
-   "sem informação", nunca um palpite.
-6. Rodar durante a soneca é recusado pelo Uno. O widget avisa isso antes do toque.
+5. Estado desconhecido aparece como "sem informação", nunca como um palpite.
+6. Rodar durante a soneca é recusado. O widget avisa isso antes do toque.
 7. O tablet envia só o id do winder, a ação e valores que o agente confere. Nunca um endereço ou uma rota.
 8. A opção **Permitir controle** do widget vem desligada, como nos outros widgets que controlam algo. O agente a
    confere a cada comando.
@@ -118,8 +111,9 @@ usáveis em 1024×600 e no WebView 80. Android e WebView do tablet ainda não fo
 
 ## Como saber que ficou pronto
 
-- Um ESP32 simulado, com as mesmas rotas, prova que rodar um motor não desativa nem altera os outros, que uma falha
-  de leitura impede o comando e que o fuso é preservado.
+- As regras da API passam em testes no PC, e o firmware compila.
+- Um ESP32 simulado, com a API v1, prova que cada ação vai para a rota certa, uma única vez, e que cada recusa vira o
+  aviso certo.
 - Um CasaOS simulado cobre token vencido, senha errada e campos ausentes.
 - Testes confirmam que o tablet não recebe endereço nem senha, e que sem **Permitir controle** nada é enviado.
 - Os testes existentes do PhoneBox continuam passando.
@@ -135,7 +129,9 @@ O APK precisa do JDK 17 e do Android SDK 36, que não estão instalados no PC de
 
 ## Fica anotado para o produto
 
-- O ESP32 não pede senha: qualquer pessoa na mesma rede controla o winder e pode fazer o Factory Reset.
+- A API pede a chave, mas o site do winder continua sem senha e mostra a chave a quem está na mesma rede. Pôr senha no
+  site é um passo necessário antes de vender: qualquer pessoa na mesma rede controla o winder e pode fazer o Factory Reset.
 - "Muito lento" usa 1500 µs por passo e "lento" usa 3000 µs, então "muito lento" gira mais rápido.
+- Soneca com início igual ao fim: o ESP32 entende "pode rodar sempre" e o Uno, "só nesse minuto". A API recusa; o site aceita.
 - `RESET_CONFIG_ON_NEW_UPLOAD` está `true` no código atual. Conferir se atualizar o firmware deve mesmo apagar a
   configuração do cliente.
