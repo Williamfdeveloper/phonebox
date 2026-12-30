@@ -2680,9 +2680,17 @@ input.lt-range.temperature { --lt-track: linear-gradient(to right, #ffb066, #fff
 .wd-save { position: sticky; bottom: -18px; padding: 12px 0 18px; background: inherit; display: grid; grid-auto-flow: column; justify-content: end; gap: 8px; }
 .wd-control .wd-motor { min-height: 44px; cursor: pointer; }
 button.wd-rotor { padding: 0; background: none; border-radius: 50%; }
-.wd-clock { display: flex; align-items: center; justify-content: space-between; }
-.wd-clock b { margin-inline-end: 12px; font-size: 30px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.wd-clock .wd-btn { padding: 0 18px; }
+.wd-hours { flex: none; display: flex; align-items: center; min-height: 36px; margin-inline-end: 12px; padding: 0 14px; border: 1px solid var(--line); border-radius: 18px; background: none; color: var(--text); font-size: 14px; font-weight: 600; text-align: start; }
+button.wd-hours { min-height: 44px; border-radius: 22px; }
+.wd-hours[hidden] { display: none; }
+.wd-hours .ico { flex: none; width: 17px; height: 17px; margin-inline-end: 8px; color: #d0a95c; }
+.wd-hours.asleep { border-color: transparent; background: #26335c; color: #e6eaf7; }
+.wd-hours.asleep .ico { color: #b9c6f2; }
+.wd-slim .wd-head { flex-wrap: wrap; }
+.wd-slim .wd-hours { order: 1; width: 100%; margin: 8px 0 0; }
+.wd-sync span { display: none; }
+.wd-wide .wd-sync { grid-auto-flow: column; gap: 8px; padding: 0 18px; }
+.wd-wide .wd-sync span { display: block; }
 .wd-acts .wd-btn { padding: 0 4px; line-height: 1.1; overflow-wrap: anywhere; }
 .wd-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .wd-field > span, .wd-step > span { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); }

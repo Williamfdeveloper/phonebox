@@ -13,8 +13,9 @@ when. It needs the ESP32 firmware with **API v1**; with an older one the widget 
 The widget only shows the winder until you turn on its **Allow controlling the winder from the phone** option. Then it can:
 
 - run, stop and send home one motor or all of them (stop also sends the motor home, as the winder's page does);
-- change, under the gear, each motor's switch, steps, speed, run and wait times, the sleep hours and the time zone, copy Motor 1
-  to all motors, and send the time to the motors.
+- change a motor's switch, steps, speed, run and wait times, and copy Motor 1 to all motors: tap the motor;
+- change the sleep hours and the time zone: tap the line that says until when the winder is active or asleep;
+- send the time to the motors, with the clock button.
 
 Running is off while a motor is turned off and during the sleep hours, because the winder would refuse it. A change is refused
 when someone changed the settings elsewhere after you opened them, so nobody's change is lost. A command that gets no answer is

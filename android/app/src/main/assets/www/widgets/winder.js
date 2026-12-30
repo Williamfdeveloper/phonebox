@@ -11,7 +11,7 @@ const SPEEDS = ['muito_lento', 'lento', 'normal', 'rapido', 'muito_rapido'];
 const ERR = (kind) => 'w.winder.err.' + (['notLocal', 'notWinder', 'oldFirmware', 'key'].includes(kind) ? kind : 'network');
 const REFUSED = { pc: 'panel.pcNoAnswer', resetting: 'w.winder.resetting', noTime: 'w.winder.noClock', key: ERR('key') };
 for (const code of ['asleep', 'disabled', 'changed', 'value', 'offline', 'unknown', 'not-allowed']) REFUSED[code] = 'w.winder.no.' + code;
-const TURN = { muito_lento: 4.8, lento: 9.6, normal: 2.4, rapido: 1.2, muito_rapido: .8 }; // seconds a drawn turn takes: the order the motors have
+const TURN = { muito_lento: 9.6, lento: 4.8, normal: 2.4, rapido: 1.2, muito_rapido: .8 }; // seconds a drawn turn takes: the order the motors have
 const LIMIT = 20000; // the winder answers a command after its motors' board has it, and a reading may be before it
 
 /** A watch on its rotor. What turns is an element of its own, which the GPU moves without drawing it again (old tablets). The
@@ -113,25 +113,20 @@ const motorFields = (m) => ({
 });
 const motorValues = (m) => ({ enabled: m.enabled.checked, speed: m.speed.value, steps: +m.steps.value, runMinutes: +m.runMinutes.value, waitMinutes: +m.waitMinutes.value });
 
-/** Everything a winder can be set to. */
-function openSettings(winder, command) {
-  const was = winder.report;
-  const start = input('time', was.sleepStart), end = input('time', was.sleepEnd), copy = input('checkbox', false), motors = was.motors.map(motorFields);
+/** The sleep hours and the time zone they are in, and the winder's last messages. */
+function openHours(winder, command) {
+  const was = winder.report, start = input('time', was.sleepStart), end = input('time', was.sleepEnd);
   const zone = select(was.tzOffset, Array.from({ length: 25 }, (_, i) => [i - 12, `UTC${i < 12 ? '−' : '+'}${Math.abs(i - 12)}`]));
   const checkSleep = () => end.setCustomValidity(start.value && start.value === end.value ? t('w.winder.sleepSame') : '');
   start.addEventListener('input', checkSleep);
   end.addEventListener('input', checkSleep);
-  const sync = textButton(t('w.winder.sync'), async () => { if (await command('action', { action: 'sync' })) toast(t('w.winder.sent'), 'ok'); });
   openWindow(t('w.winder.settings'), winder.name, () => {
-    const change = () => changes(was, { sleepStart: start.value, sleepEnd: end.value, tzOffset: +zone.value, copyFirst: copy.checked, motors: motors.map(motorValues) });
+    const change = () => changes(was, { sleepStart: start.value, sleepEnd: end.value, tzOffset: +zone.value, motors: was.motors });
     return {
       change, store: () => command('save', { change: JSON.stringify(change()) }),
       parts: [
-        h('div', 'wd-clock', h('b', null, was.time || t('w.winder.noClock')), sync),
-        group(null, field('w.winder.tz', zone), field('w.winder.sleepStart', start), field('w.winder.sleepEnd', end)),
-        ...motors.map((m, i) => group(t('w.winder.motor', { n: i + 1 }), field('w.winder.on', m.enabled), field('w.winder.speed', m.speed),
-          field('w.winder.steps', m.steps), field('w.winder.runMin', m.runMinutes), field('w.winder.waitMin', m.waitMinutes))),
-        field('w.winder.copy', copy),
+        h('div', 'wd-pair', field('w.winder.sleepStart', start), field('w.winder.sleepEnd', end)),
+        field('w.winder.tz', zone),
         winder.log?.length ? group(t('w.winder.log'), h('pre', null, winder.log.join('\n'))) : null,
       ],
     };
@@ -204,6 +199,8 @@ W.winder = {
     const fit = () => {
       const width = body.clientWidth, height = body.clientHeight, two = width < 620;
       box.classList.toggle('wd-two', two);
+      box.classList.toggle('wd-slim', width < 540); // the sleep line under the name and the buttons
+      box.classList.toggle('wd-wide', width >= 820);
       box.classList.toggle('wd-tall', rows.size === 1 && (two ? width >= 300 && height >= (control ? 520 : 400) : height >= (control ? 290 : 230)));
     };
     if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(body);
@@ -236,12 +233,17 @@ W.winder = {
     };
     const build = (id) => {
       const name = h('b'), state = h('span'), motors = [];
-      const r = { id, name, state, motors, el: null, all: null, settings: null, data: null };
-      const head = h('div', 'wd-head', h('div', 'wd-text', name, state));
+      // asleep or at work, and until when; with the control option it opens the sleep hours
+      const hours = h(control ? 'button' : 'div', 'wd-hours'), r = { id, name, state, motors, hours, el: null, all: null, sync: null, data: null };
+      const head = h('div', 'wd-head', h('div', 'wd-text', name, state), hours);
       if (control) {
+        hours.type = 'button';
+        hours.addEventListener('click', () => { if (r.data?.report) { haptic(); openHours(r.data, (path, query) => command(id, path, query)); } });
         r.all = buttons(id, 0, t('w.winder.all'));
-        r.settings = button('settings', t('w.winder.settings'), () => { if (r.data?.report) { haptic(); openSettings(r.data, (path, query) => command(id, path, query)); } });
-        r.all.el.append(r.settings);
+        r.sync = button('clock', t('w.winder.sync'), async () => { if (await command(id, 'action', { action: 'sync' })) toast(t('w.winder.sent'), 'ok'); });
+        r.sync.classList.add('wd-sync');
+        r.sync.append(h('span', null, t('w.winder.sync')));
+        r.all.el.append(r.sync);
         head.append(r.all.el);
       }
       for (let n = 1; n <= 4; n++) {
@@ -268,11 +270,19 @@ W.winder = {
       const p = d.state === 'connected' ? d.report : null, held = !p || p.resetting || busy.has(id);
       r.name.textContent = d.name;
       r.state.textContent = d.state === 'error' ? t(ERR(d.errorKind)) : !p ? t('panel.connecting') : p.resetting ? t('w.winder.resetting')
-        : p.asleep ? t('w.winder.sleepUntil', { time: p.sleepEnd }) : p.time ? `${p.time} · ${t('s.cd.connected')}` : t('w.winder.noClock');
+        : p.time ? `${p.time} · ${t('s.cd.connected')}` : t('s.cd.connected');
+      r.hours.hidden = !p || p.resetting;
+      if (!r.hours.hidden) {
+        const look = !p.time ? 'clock' : p.asleep ? 'moon' : 'repeat';
+        const text = !p.time ? t('w.winder.noClock') : p.asleep ? t('w.winder.sleepUntil', { time: p.sleepEnd }) : t('w.winder.activeUntil', { time: p.sleepStart });
+        r.hours.classList.toggle('asleep', !!p.time && p.asleep);
+        if (r.hours.textContent !== text) r.hours.replaceChildren(icon(look), h('span', null, text));
+        if (control) { r.hours.setAttribute('aria-label', `${text}: ${t('w.winder.settings')}`); r.hours.disabled = busy.has(id); }
+      }
       r.grid.hidden = !p; // old values are not shown as if they were now
       if (r.all) {
         r.all.run.disabled = held || p.asleep || !p.motors.some((m) => m.enabled);
-        for (const b of [...r.all.others, r.settings]) b.disabled = held;
+        for (const b of [...r.all.others, r.sync]) b.disabled = held;
       }
       r.motors.forEach((m, i) => {
         const x = p?.motors[i];

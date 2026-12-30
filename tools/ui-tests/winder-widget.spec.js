@@ -45,22 +45,6 @@ test('running a motor sends one command, for that motor', async ({ page }) => {
   expect(calls[0].url).toMatch(/\/winder\/action\/winder\?.*action=run&motor=2/);
 });
 
-test('saving sends only what changed, in the address: the app drops a request body', async ({ page }) => {
-  await open(page, config({ control: true, log: true }));
-  await page.getByLabel('Settings', { exact: true }).click();
-  const form = page.locator('.wd-form');
-  await expect(form).toContainText('M1 RUN D=750 T=3');
-  await form.getByLabel('Steps per turn').nth(1).fill('4000');
-  await page.waitForTimeout(3500); // a reading in between does not take what was typed
-  await expect(form.getByLabel('Steps per turn').nth(1)).toHaveValue('4000');
-  await watch(page);
-  await form.getByRole('button', { name: 'Save' }).click();
-  await expect(form).toHaveCount(0);
-  const [call] = await sent(page);
-  expect(call.body).toBeNull();
-  expect(JSON.parse(new URL(call.url, 'http://x').searchParams.get('change'))).toEqual({ revision: '1', motors: [null, { steps: 4000 }, null, null] });
-});
-
 test('saving a motor sends only what changed, in the address: the app drops a request body', async ({ page }) => {
   await open(page, config({ control: true }));
   await page.getByLabel('Motor 2: Settings').click();
@@ -121,25 +105,45 @@ test('without the option a tap on a motor opens nothing', async ({ page }) => {
   await expect(page.locator('.wd-panel')).toHaveCount(0);
 });
 
-test('the settings start with the clock and send it to the motors', async ({ page }) => {
-  await open(page, config({ control: true, log: true }));
-  await page.getByLabel('Settings', { exact: true }).click();
-  const form = page.locator('.wd-form');
-  await expect(form).toContainText('14:32');
+test('the widget says whether the winder is at work or asleep, and until when', async ({ page }) => {
+  await open(page, config());
+  const hours = page.locator('.wd-hours');
+  await expect(hours).toHaveText('Active until 22:00');
+  await page.evaluate(() => {
+    const motor = { enabled: true, steps: 3200, speed: 'normal', runMinutes: 3, waitMinutes: 10, state: 'asleep', nextRunSec: null };
+    localStorage.setItem('pb-demo-winder', JSON.stringify({ winder: { time: '23:10', tzOffset: -3, sleepStart: '22:00', sleepEnd: '07:00', asleep: true, resetting: false, revision: '1', motors: [motor, motor, motor, motor] } }));
+  });
+  await expect(hours).toHaveText('Sleep hours until 07:00');
+  await expect(hours).toHaveClass(/asleep/);
+  await expect(page.locator('.w-winder .wd-head')).toContainText('23:10');
+});
+
+test('the time is sent from the widget itself, and there is no gear', async ({ page }) => {
+  await open(page, config({ control: true }));
   await watch(page);
-  await form.getByRole('button', { name: 'Send the time' }).click();
+  await page.getByLabel('Send the time to the motors').click();
   await expect.poll(() => sent(page)).toHaveLength(1);
+  expect((await sent(page))[0].url).toContain('action=sync');
+  await expect(page.locator('.w-winder [data-icon="settings"]')).toHaveCount(0);
+});
+
+test('a tap on the sleep line sets the sleep hours and the time zone', async ({ page }) => {
+  await open(page, config({ control: true, log: true }));
+  await page.locator('.wd-hours').click();
+  const form = page.locator('.wd-form');
+  await expect(form).toContainText('M1 RUN D=750 T=3');
+  await watch(page);
+  await form.getByLabel('Sleep from').fill('23:30');
   await form.getByLabel('Time zone').selectOption('-4');
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(form).toHaveCount(0);
-  const urls = (await sent(page)).map((c) => c.url);
-  expect(urls[0]).toContain('action=sync');
-  expect(JSON.parse(new URL(urls[1], 'http://x').searchParams.get('change'))).toEqual({ revision: '1', tzOffset: -4 });
+  expect(JSON.parse(new URL((await sent(page))[0].url, 'http://x').searchParams.get('change'))).toEqual({ revision: '1', sleepStart: '23:30', tzOffset: -4 });
+  await expect(page.locator('.wd-hours')).toHaveText('Active until 23:30');
 });
 
 test('equal sleep times are not sent', async ({ page }) => {
   await open(page, config({ control: true }));
-  await page.getByLabel('Settings', { exact: true }).click();
+  await page.locator('.wd-hours').click();
   await watch(page);
   await page.getByLabel('Sleep until').fill('22:00');
   await page.locator('.wd-form').getByRole('button', { name: 'Save' }).click();
