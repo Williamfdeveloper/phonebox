@@ -604,7 +604,6 @@ public sealed class ConfigLoadTests : IDisposable
         ["WidgetConfig.LandscapeHidden"] = "a widget is a list entry: left out whole",
         ["DeckLevel.Muted"] = "a list entry: left out whole",
         ["ClaudeConfig.PhoneApprovals"] = "careful",
-        ["UpdateConfig.Auto"] = "strict (AgentConfig.Updates)",
         ["PhotoFrameConfig.Subfolders"] = "careful",
         ["PhoneConfig.Pages"] = "strict (AgentConfig.Phones)",
         ["DeckAction.Enabled"] = "a list entry: left out whole",

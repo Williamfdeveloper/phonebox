@@ -10,6 +10,10 @@ using Xunit;
 /// <summary>The Watch winder widget's agent side.</summary>
 public sealed class WinderTests
 {
+    /// <summary>This fork has the Watch winder widget; a release of the original project would replace it within a minute of the first start.</summary>
+    [Fact]
+    public void ANewInstallDoesNotReplaceItselfWithTheOriginalProjectsRelease() => Assert.False(new AgentConfig().Updates.Auto);
+
     [Fact]
     public void AWinderIsOffByDefaultAndKeepsOnlyLocalAddresses()
     {

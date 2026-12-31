@@ -3,6 +3,8 @@
 The **Watch winder** widget works with a QuadWatchWinder: up to four motors, an Arduino Uno that moves them and an ESP32 that decides
 when. It needs the ESP32 firmware whose API v1 has **groups**; with an older one the widget says so.
 
+Step by step in Portuguese, from the installation on: [WINDER-TUTORIAL.pt-BR.md](WINDER-TUTORIAL.pt-BR.md).
+
 ## Set it up
 
 1. Open the winder's own page (`http://winder.local`) and copy the **API key**.

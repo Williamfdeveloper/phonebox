@@ -1068,8 +1068,8 @@ public sealed class LanConfig
 
 public sealed class UpdateConfig
 {
-    /// <summary>Install new GitHub releases automatically (phone app over USB, agent in place).</summary>
-    public bool Auto { get; set; } = true;
+    /// <summary>Install new GitHub releases automatically (phone app over USB, agent in place). Off by default in this fork: the releases of <see cref="Repo"/> have no Watch winder widget.</summary>
+    public bool Auto { get; set; }
     public string Repo { get; set; } = "ersinkoc/phonebox";
 }
 

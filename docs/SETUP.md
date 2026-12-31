@@ -444,7 +444,7 @@ computer it showed before.
 ## Updates
 
 The agent checks the latest GitHub release every 6 hours (or **Settings › General › Updates › Check now**) and, with
-automatic updates on, installs the new APK on the phone with `adb install -r` while it is plugged in or connected over
+automatic updates on (off by default in this fork, whose Watch winder widget the releases do not have), installs the new APK on the phone with `adb install -r` while it is plugged in or connected over
 [Wi-Fi ADB](#updating-the-app-over-wi-fi-adb-android-11-or-later) (no prompt on the phone) and replaces its own files,
 then restarts. Android only accepts an update signed with the same key as the installed app; the agent never
 uninstalls to force one. It also leaves an app from Google Play alone: Google Play updates that one, and **Phone app** under
