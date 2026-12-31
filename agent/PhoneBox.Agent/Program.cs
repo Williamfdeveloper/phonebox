@@ -1332,8 +1332,8 @@ app.MapPost("/api/lights/set/{id}", async (string id, string? widget, bool? on, 
 app.MapPost("/api/lights/profile/{id}", async (string id, string? widget, HttpRequest req, OpenRgbMonitor rgb, CancellationToken ct) =>
     LightsAnswer(await rgb.LoadProfile(req.Headers["X-PhoneBox-Device"].ToString(), widget, id, ValueRateGate.Shared, ct, LightsStillAllowed(req))));
 app.MapPost("/api/lights/test", async (ElgatoLight body, LightsMonitor lights, CancellationToken ct) => Results.Json(await lights.Test(body, ct)));
-// Watch winder widget: each winder's id, name, settings and state (never its address or key), one action, and a change of its
-// settings. The agent checks the asking widget and every value. The test, which asks a typed address, stays local.
+// Watch winder widget: each winder's id, name, settings and state (never its address or key), one action, a change of its
+// settings and its name. The agent checks the asking widget and every value. The test, which asks a typed address, stays local.
 app.MapGet("/api/winder", (HttpRequest req, WinderMonitor winder, ConfigStore cfg) =>
 {
     var c = cfg.Get(); // one read: the switch and the winders come from the same save
@@ -1346,6 +1346,8 @@ app.MapPost("/api/winder/action/{id}", async (string id, string? widget, string?
 // the change is JSON in the URL: the app's WebView does not hand a request's body on
 app.MapPost("/api/winder/save/{id}", async (string id, string? widget, string? change, HttpRequest req, WinderMonitor winder, CancellationToken ct) =>
     WinderAnswer(await winder.Save(req.Headers["X-PhoneBox-Device"].ToString(), widget, id, WinderProtocol.ParseChange(change), ValueRateGate.Shared, ct)));
+app.MapPost("/api/winder/rename/{id}", async (string id, string? widget, string? name, HttpRequest req, WinderMonitor winder, CancellationToken ct) =>
+    WinderAnswer(await winder.Rename(req.Headers["X-PhoneBox-Device"].ToString(), widget, id, name, ValueRateGate.Shared, ct)));
 app.MapPost("/api/winder/test", async (WinderDevice body, WinderMonitor winder, CancellationToken ct) => Results.Json(await winder.Test(body, ct)));
 app.MapGet("/api/lights/hue", (HueMonitor hue) => Results.Json(hue.Pairing()));
 app.MapPost("/api/lights/hue", async (string? host, HueMonitor hue, CancellationToken ct) => Results.Json(await hue.Pair(host, ct)));

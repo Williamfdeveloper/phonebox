@@ -2618,22 +2618,46 @@ input.lt-range.temperature { --lt-track: linear-gradient(to right, #ffb066, #fff
 /* green felt, brass and a watch on its rotor: the look of the winder's own page. The rest is the panel's theme. */
 .w.w-winder { --wd-brass: #d0a95c; padding: 12px 14px; }
 .wd-body { height: 100%; display: flex; flex-direction: column; gap: 14px; overflow-x: hidden; overflow-y: auto; touch-action: pan-x pan-y; }
+.wd-many .wd-body { touch-action: pan-y; } /* a sideways swipe turns the winders, not the page */
 .wd-winder { flex: none; margin: auto 0; min-width: 0; }
 .wd-winder > * + * { margin-top: 10px; }
 .wd-head, .wd-motor { display: flex; align-items: center; min-width: 0; }
+.wd-who { flex: 1; display: flex; align-items: center; min-width: 0; }
+.wd-who .wd-arrow { display: none; padding: 0; background: none; color: var(--muted); }
+.wd-many .wd-who .wd-arrow { display: grid; }
+.wd-many .wd-who > .wd-text { padding-inline-start: 8px; }
+.wd-before { margin-inline-start: -12px; }
+.wd-before .ico, [dir="rtl"] .wd-arrow .ico { transform: scaleX(-1); }
+[dir="rtl"] .wd-before .ico { transform: none; }
+.wd-name { display: flex; align-items: center; min-width: 0; }
+.wd-name .wd-pen { height: 32px; margin: -4px 0; background: none; color: var(--muted); }
+.wd-pen .ico { width: 16px; height: 16px; }
+.wd-pen[hidden], .wd-motor[hidden] { display: none; }
+.wd-dots { display: none; margin-top: 6px; }
+.wd-many .wd-dots { display: flex; }
+.wd-dots i { flex: none; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 4px; background: var(--muted); opacity: .55; }
+.wd-dots i.on { background: var(--wd-brass); opacity: 1; }
+.wd-dots i.sleep { background: #8ea2ec; opacity: 1; }
+.wd-dots i.look { background: #e8775c; opacity: 1; }
+.wd-dots i.gone { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
+.wd-dots i.here { width: 22px; opacity: 1; }
+.wd-from-before, .wd-from-after { animation: wd-in .2s ease-out; }
+.wd-from-before { --wd-side: -36px; }
+@keyframes wd-in { from { transform: translateX(var(--wd-side, 36px)); opacity: .2; } }
 .wd-rotor { flex: none; position: relative; width: 52px; height: 52px; }
 .wd-rotor svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .wd-well { fill: #0c2a24; stroke: rgba(128, 128, 128, .35); stroke-width: 7; }
 .wd-ring { fill: none; stroke: var(--wd-brass); stroke-width: 7; }
 .wd-motor.running .wd-turn { will-change: transform; animation: wd-turn 2.4s linear infinite; }
 @keyframes wd-turn { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .wd-motor.running .wd-turn { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wd-motor.running .wd-turn, .wd-from-before, .wd-from-after { animation: none; } }
 .wd-rotor + .wd-text { margin-inline-start: 12px; }
 .wd-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .wd-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 600; }
 .wd-head .wd-text b { font-size: 18px; letter-spacing: -.01em; }
 .wd-text span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .wd-motor.running .wd-text b + span { color: var(--text); font-weight: 600; }
+.wd-motor.fault .wd-text b + span { color: #e8775c; font-weight: 600; }
 .wd-motors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px 18px; }
 /* three 44 px buttons take 140 px: two motors side by side only where the text keeps room beside them */
 .wd-control .wd-motors { grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); }
@@ -2646,8 +2670,9 @@ input.lt-range.temperature { --lt-track: linear-gradient(to right, #ffb066, #fff
 .wd-save .wd-btn { padding: 0 20px; }
 /* room for it: each motor under its watch, which takes the height that is left */
 .wd-tall .wd-winder { flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; }
-.wd-tall .wd-motors { flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.wd-tall .wd-motors { flex: 1; min-height: 0; grid-template-columns: repeat(var(--wd-n, 4), minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
 .wd-tall.wd-two .wd-motors { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.wd-tall.wd-two .wd-few { grid-template-columns: repeat(var(--wd-n, 2), minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
 .wd-tall .wd-motors[hidden] { display: none; }
 .wd-tall .wd-motor { flex-direction: column; min-height: 0; text-align: center; }
 .wd-tall .wd-rotor { flex: 1 1 0; width: 100%; height: auto; min-height: 0; max-height: 240px; margin-top: auto; }
@@ -2666,6 +2691,7 @@ input.lt-range.temperature { --lt-track: linear-gradient(to right, #ffb066, #fff
 .wd-small .wd-motors { grid-template-columns: 1fr 1fr; gap: 6px 8px; }
 .wd-motors[hidden] { display: none; }
 .wd-panel { width: min(760px, 100%); }
+.wd-panel.wd-high { align-self: flex-start; } /* a tablet's keyboard covers the lower half */
 .wd-form { background: inherit; }
 .wd-form > * + * { margin-top: 14px; }
 .wd-form fieldset { margin-right: 0; margin-bottom: 0; margin-left: 0; padding: 12px 14px 14px; min-width: 0; border: 1px solid var(--line); border-radius: 14px; }
@@ -2686,7 +2712,11 @@ button.wd-hours { min-height: 44px; border-radius: 22px; }
 .wd-hours .ico { flex: none; width: 17px; height: 17px; margin-inline-end: 8px; color: #d0a95c; }
 .wd-hours.asleep { border-color: transparent; background: #26335c; color: #e6eaf7; }
 .wd-hours.asleep .ico { color: #b9c6f2; }
+.wd-hours.open { border-color: transparent; background: #8d2f1d; color: #fff; }
+.wd-hours.open .ico { color: #fff; }
 .wd-slim .wd-head { flex-wrap: wrap; }
+.wd-many.wd-slim .wd-who { flex-basis: 100%; }
+.wd-many.wd-slim .wd-btns { margin-inline-start: auto; }
 .wd-slim .wd-hours { order: 1; width: 100%; margin: 8px 0 0; }
 .wd-sync span { display: none; }
 .wd-wide .wd-sync { grid-auto-flow: column; gap: 8px; padding: 0 18px; }
@@ -2697,6 +2727,8 @@ button.wd-hours { min-height: 44px; border-radius: 22px; }
 .wd-speed { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .wd-form .wd-speed label { position: relative; display: block; cursor: pointer; }
 .wd-form .wd-speed input { position: absolute; top: 0; left: 0; height: 100%; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
+.wd-speed.wd-goes { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+.wd-find { width: 100%; }
 .wd-speed span { display: grid; place-items: center; height: 52px; padding: 0 4px; border-radius: 12px; background: rgba(128, 128, 128, .16); color: var(--text); font-size: 14px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .wd-speed input:checked + span { background: #d0a95c; color: #21190a; font-weight: 600; }
 .wd-speed input:focus + span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #d0a95c; }

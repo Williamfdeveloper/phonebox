@@ -875,8 +875,9 @@ the box asks once, on its own front, to accept PhoneBox. More in [FREEBOX.md](FR
 
 ### Watch winder (QuadWatchWinder)
 
-The **Watch winder** widget shows and, if you allow it, controls a four-motor winder with the QuadWatchWinder firmware: each
-motor's state, speed and times, run, stop and home for one motor or all, and every setting. See [WINDER.md](WINDER.md).
+The **Watch winder** widget shows and, if you allow it, controls one or more winders with the QuadWatchWinder firmware: each
+motor's state, speed and times, run, stop and home for one motor or all, and every setting. Winders that work as a group
+need one entry in Settings, and the widget turns from one to the next. See [WINDER.md](WINDER.md).
 
 ### Lights (Elgato, Philips Hue, OpenRGB)
 

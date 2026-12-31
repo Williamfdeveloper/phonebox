@@ -138,8 +138,8 @@ Last updated: 2026-12-29 (PhoneBox 0.13.9).
   and all this is kept in memory only.
 - **Watch winders**: each winder's name, IP address, port and API key, entered in **Settings › Connections › Watch winders**,
   are stored in `config.json` on this computer. The key is write-only: neither the settings page nor the phone gets it back, and
-  it is sent, over plain HTTP on your local network, only to the address it was saved for. The phone gets the name, an id made
-  from it, and the settings and state of the winders its own widgets show, and the winder's last messages where the widget's option asks for them. Nothing goes to the internet.
+  it is sent, over plain HTTP on your local network, only to the address it was saved for and to the
+  local IP addresses that winder gives for its group; those are kept in `winders.json` beside the settings. The phone gets the names, ids, and the settings and state of the winders its own widgets show, and the winder's last messages where the widget's option asks for them. Nothing goes to the internet.
 - **Lights** (Elgato): each light's name, IP address and port, entered in **Settings › Connections › Lights**, are stored in
   `config.json` on this computer. The phone gets, for the lights its own Lights widgets show, the name, an id made from the
   name, the connection's state, how the light is set (on or off, brightness, color temperature) and a random-looking code that

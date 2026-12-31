@@ -286,10 +286,10 @@ public static class Lan
         // id and one checked value, sent only for a widget of this phone with its control option on (off by default) that
         // shows that light, or the id of a profile saved in OpenRGB. /api/lights/test, which asks a typed address, and /api/lights/hue, which connects a bridge, stay local
         || path == "/api/lights" || path.StartsWithSegments("/api/lights/set") || path.StartsWithSegments("/api/lights/profile")
-        // the Watch winder widget: the winders' names, settings and states (never an address or a key), an action and a change of
-        // the settings, sent only for a widget of this phone with its control option on (off by default) that shows that winder.
+        // the Watch winder widget: the winders' names, settings and states (never an address or a key), an action, a change of
+        // the settings and a new name, sent only for a widget of this phone with its control option on (off by default) that shows that winder.
         // /api/winder/test, which asks a typed address, stays local
-        || path == "/api/winder" || path.StartsWithSegments("/api/winder/action") || path.StartsWithSegments("/api/winder/save")
+        || path == "/api/winder" || path.StartsWithSegments("/api/winder/action") || path.StartsWithSegments("/api/winder/save") || path.StartsWithSegments("/api/winder/rename")
         // the Computer time widget: the totals and the top apps' names that one widget shows (read-only; off unless switched
         // on in Settings). The list of all recorded apps and Clear, /api/computer-time/apps and /clear, stay local
         || path == "/api/computer-time"

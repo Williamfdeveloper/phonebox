@@ -1499,37 +1499,54 @@
       return json({ paired: s === 'on', state: s === 'pending' ? 'pending' : 'none', errorKind: null });
     }
     // Watch winder: a made-up one that remembers what the widget does. As the agent, it takes a command only for a widget with
-    // its control option on that shows the winder, and a change only on the settings it was made on (WinderMonitor)
+    // its control option on that shows the winder, and a change only on the settings it was made on (WinderMonitor). Names in
+    // 'pb-demo-winder-group' make it a group: the first winder's id stays, and the others come with it
     if (path === '/api/winder/test' && method === 'POST') return json({ ok: true, errorKind: null });
-    if (path === '/api/winder' || (/^\/api\/winder\/(action|save)\//.test(path) && method === 'POST')) {
+    if (path === '/api/winder' || (/^\/api\/winder\/(action|save|rename)\//.test(path) && method === 'POST')) {
       const c = await config(), wc = c.winder || { enabled: true, devices: [{ id: 'winder', name: 'Winder' }] };
-      const motor = (state, nextRunSec, more) => ({ enabled: true, steps: 3200, speed: 'normal', runMinutes: 3, waitMinutes: 10, state, nextRunSec, ...more });
-      const fresh = () => ({ time: '14:32', tzOffset: -3, sleepStart: '22:00', sleepEnd: '07:00', asleep: false, resetting: false, revision: '1',
-        motors: [motor('running', 640), motor('stopped', 215, { speed: 'lento' }), motor('stopped', 480, { runMinutes: 5 }), motor('disabled', null, { enabled: false })] });
-      const all = store.get('pb-demo-winder', {}), idOf = (d) => d.id || String(d.name || 'winder').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      const winders = (wc.devices || []).map((d) => ({ id: idOf(d), name: d.name || 'Winder', state: wc.enabled ? 'connected' : 'off', errorKind: null, report: wc.enabled ? all[idOf(d)] || fresh() : null, log: ['M1 RUN D=750 T=3', 'M2 STOP'] }));
+      const motor = (state, nextRunSec, more) => ({ present: true, fault: false, enabled: true, steps: 3200, speed: 'normal', runMinutes: 3, waitMinutes: 10, state, nextRunSec, ...more });
+      const fresh = (i) => ({ time: '14:32', tzOffset: -3, sleepStart: '22:00', sleepEnd: '07:00', asleep: false, resetting: false, detecting: false, door: { type: 'none', open: false, openSec: 0 }, revision: '1',
+        motors: i ? [motor('stopped', 300), motor('stopped', 90), motor('disabled', null, { present: false, fault: true, enabled: false }), motor('disabled', null, { present: false, fault: true, enabled: false })]
+          : [motor('running', 640), motor('stopped', 215, { speed: 'lento' }), motor('stopped', 480, { runMinutes: 5 }), motor('disabled', null, { enabled: false })] });
+      const all = store.get('pb-demo-winder', {}), group = store.get('pb-demo-winder-group', null);
+      const idOf = (d) => d.id || String(d.name || 'winder').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const winders = (wc.devices || []).flatMap((d) => (group || [d.name || 'Winder']).map((name, i) => {
+        const id = `${idOf(d)}.5e000000000${i + 1}`, off = all[id] === 'off';
+        return { id, name, device: d.name || 'Winder', group: group ? group.length : 1, state: !wc.enabled ? 'off' : off ? 'error' : 'connected', errorKind: off ? 'offline' : null, report: wc.enabled && !off ? all[id] || fresh(i) : null, log: ['M1 RUN D=750 T=3', 'M2 STOP'] };
+      }));
       if (path === '/api/winder') return json({ enabled: !!wc.enabled, configured: winders.length > 0, winders });
       const no = (status, code) => json({ error: code, code }, status);
       const w = panelWidget(c, q.get('widget'), 'winder'), want = String(w?.options?.winder || '').trim().toLowerCase();
-      const one = winders.find((x) => x.id === decodeURIComponent(path.split('/')[4]) && (!want || x.name.toLowerCase() === want));
+      const one = winders.find((x) => x.id === decodeURIComponent(path.split('/')[4]) && (!want || [x.name, x.device].some((n) => n.toLowerCase() === want)));
       if (!wc.enabled || !one || w?.options?.control !== true) return no(403, 'not-allowed');
       const r = one.report;
+      if (!r) return no(502, 'offline');
+      if (path.startsWith('/api/winder/rename/')) {
+        store.set('pb-demo-winder-group', winders.filter((x) => x.device === one.device).map((x) => (x === one ? q.get('name') || 'Winder 1' : x.name)));
+        return json({ ok: true });
+      }
       if (path.startsWith('/api/winder/save/')) {
-        const { revision, motors = [], copyFirst, ...rest } = JSON.parse(q.get('change') || '{}');
+        const { revision, motors = [], copyFrom, copyTo, door, ...rest } = JSON.parse(q.get('change') || '{}');
         if (revision !== r.revision) return no(409, 'changed');
-        Object.assign(r, rest, { revision: String(+r.revision + 1) });
+        Object.assign(r, rest, door ? { door: { type: door, open: false, openSec: 0 } } : {}, { revision: String(+r.revision + 1) });
         motors.forEach((m, i) => Object.assign(r.motors[i], m));
+        const { speed, steps, runMinutes, waitMinutes } = r.motors[(copyFrom || 1) - 1];
+        for (const x of copyTo === 'group' ? winders.filter((x) => x.device === one.device && x.report) : copyTo ? [one] : []) {
+          for (const m of x.report.motors) Object.assign(m, { speed, steps, runMinutes, waitMinutes });
+          all[x.id] = x.report;
+        }
         for (const m of r.motors) {
-          if (copyFirst) Object.assign(m, { ...r.motors[0], state: m.state });
           if (!m.enabled) Object.assign(m, { state: 'disabled', nextRunSec: null });
           else if (m.state === 'disabled') Object.assign(m, { state: 'stopped', nextRunSec: 60 });
         }
       } else {
         const action = q.get('action'), n = +q.get('motor');
         const picked = n ? [r.motors[n - 1]] : r.motors.filter((m) => m.enabled);
-        if (!['run', 'stop', 'home', 'sync'].includes(action) || !picked[0]) return no(400, 'value');
+        if (!['run', 'stop', 'home', 'sync', 'detect'].includes(action) || !picked[0]) return no(400, 'value');
+        if (action === 'detect' && r.motors.some((m) => m.state === 'running')) return no(409, 'running');
+        if (r.door.open && !['stop', 'sync'].includes(action)) return no(409, 'door');
         if (action === 'run' && picked.some((m) => !m.enabled)) return no(409, 'disabled');
-        if (action !== 'sync') for (const m of picked) if (m.enabled) m.state = action === 'run' ? 'running' : 'stopped';
+        if (action !== 'sync' && action !== 'detect') for (const m of picked) if (m.enabled) m.state = action === 'run' ? 'running' : 'stopped';
       }
       store.set('pb-demo-winder', { ...all, [one.id]: r });
       return json({ ok: true });

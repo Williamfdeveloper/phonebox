@@ -6,13 +6,16 @@ import { every } from './helpers.js';
 // The agent asks the winders in Settings › Connections › Watch winders only while a Watch winder widget shows them. This
 // reads /api/winder: ids, names, settings and states, never an address or a key. With the widget's control option on (off by
 // default) an action or a change goes back as the winder's id, and the agent checks the asking widget and every value again.
+// Winders that work as a group come with it under their own names; the widget shows one at a time.
 
 const SPEEDS = ['muito_lento', 'lento', 'normal', 'rapido', 'muito_rapido'];
-const ERR = (kind) => 'w.winder.err.' + (['notLocal', 'notWinder', 'oldFirmware', 'key'].includes(kind) ? kind : 'network');
+const ERR = (kind) => 'w.winder.err.' + (['notLocal', 'notWinder', 'oldFirmware', 'key', 'offline'].includes(kind) ? kind : 'network');
 const REFUSED = { pc: 'panel.pcNoAnswer', resetting: 'w.winder.resetting', noTime: 'w.winder.noClock', key: ERR('key') };
-for (const code of ['asleep', 'disabled', 'changed', 'value', 'offline', 'unknown', 'not-allowed']) REFUSED[code] = 'w.winder.no.' + code;
+for (const code of ['asleep', 'disabled', 'changed', 'value', 'offline', 'unknown', 'not-allowed', 'door', 'busy', 'running']) REFUSED[code] = 'w.winder.no.' + code;
 const TURN = { muito_lento: 9.6, lento: 4.8, normal: 2.4, rapido: 1.2, muito_rapido: .8 }; // seconds a drawn turn takes: the order the motors have
 const LIMIT = 20000; // the winder answers a command after its motors' board has it, and a reading may be before it
+const DOOR_LONG = 600; // seconds after which an open door says for how long
+const chosen = new Map(); // widget → the winder it showed last: a panel built again shows the same one
 
 /** A watch on its rotor. What turns is an element of its own, which the GPU moves without drawing it again (old tablets). The
     ring fills up to the next run. */
@@ -42,9 +45,9 @@ async function send(path, query) {
 /** What differs between the settings the form was opened on and what it holds now; null when nothing does. */
 function changes(was, now) {
   const diff = (a, b) => Object.fromEntries(Object.keys(b).filter((k) => a[k] !== b[k]).map((k) => [k, b[k]]));
-  const { motors, copyFirst, ...rest } = now;
+  const { motors, copyTo, copyFrom, ...rest } = now;
   const each = motors.map((m, i) => { const d = diff(was.motors[i], m); return Object.keys(d).length ? d : null; });
-  const out = { ...diff(was, rest), ...(each.some(Boolean) ? { motors: each } : {}), ...(copyFirst ? { copyFirst: true } : {}) };
+  const out = { ...diff({ ...was, door: was.door.type }, rest), ...(each.some(Boolean) ? { motors: each } : {}), ...(copyTo ? { copyFrom, copyTo } : {}) };
   return Object.keys(out).length ? { revision: was.revision, ...out } : null;
 }
 
@@ -106,6 +109,14 @@ const textButton = (label, click, cls = '') => {
   b.addEventListener('click', async () => { b.disabled = true; await click(); b.disabled = false; });
   return b;
 };
+/** One of a few, side by side. */
+function choice(name, label, options, value) {
+  const all = options.map(([v]) => input('radio', v, { name, checked: v === value }));
+  const el = h('div', 'wd-speed ' + name, ...all.map((r, i) => h('label', null, r, h('span', null, options[i][1]))));
+  el.setAttribute('role', 'radiogroup');
+  el.setAttribute('aria-label', label);
+  return { el, value: () => all.find((r) => r.checked)?.value };
+}
 /** The fields of one motor. The winder's page has no upper limit: a longer time set there can stay. */
 const motorFields = (m) => ({
   enabled: input('checkbox', m.enabled), speed: select(m.speed, SPEEDS.map((s) => [s, t('w.winder.speed.' + s)])), steps: number(m.steps, 200, 100000),
@@ -113,20 +124,36 @@ const motorFields = (m) => ({
 });
 const motorValues = (m) => ({ enabled: m.enabled.checked, speed: m.speed.value, steps: +m.steps.value, runMinutes: +m.runMinutes.value, waitMinutes: +m.waitMinutes.value });
 
-/** The sleep hours and the time zone they are in, and the winder's last messages. */
+/** The winder's own name, which its page and every other panel show too. */
+function openName(winder, command) {
+  const name = input('text', winder.name, { required: false, maxLength: 40, autocomplete: 'off' });
+  name.addEventListener('input', () => name.setCustomValidity(new TextEncoder().encode(name.value.trim()).length > 40 ? t('w.winder.nameLong') : ''));
+  openWindow(t('w.winder.rename'), winder.name, () => ({
+    change: () => name.value.trim() !== winder.name,
+    store: () => command('rename', { name: name.value.trim() }),
+    parts: [field('w.winder.name', name)],
+  }));
+  name.closest('.wd-panel').classList.add('wd-high');
+  name.focus();
+  name.select();
+}
+
+/** The sleep hours and the time zone they are in, the door's switch, and the winder's last messages. */
 function openHours(winder, command) {
   const was = winder.report, start = input('time', was.sleepStart), end = input('time', was.sleepEnd);
   const zone = select(was.tzOffset, Array.from({ length: 25 }, (_, i) => [i - 12, `UTC${i < 12 ? '−' : '+'}${Math.abs(i - 12)}`]));
+  const door = select(was.door.type, ['none', 'no', 'nc'].map((d) => [d, t('w.winder.door.' + d)]));
   const checkSleep = () => end.setCustomValidity(start.value && start.value === end.value ? t('w.winder.sleepSame') : '');
   start.addEventListener('input', checkSleep);
   end.addEventListener('input', checkSleep);
   openWindow(t('w.winder.settings'), winder.name, () => {
-    const change = () => changes(was, { sleepStart: start.value, sleepEnd: end.value, tzOffset: +zone.value, motors: was.motors });
+    const change = () => changes(was, { sleepStart: start.value, sleepEnd: end.value, tzOffset: +zone.value, door: door.value, motors: was.motors });
     return {
       change, store: () => command('save', { change: JSON.stringify(change()) }),
       parts: [
         h('div', 'wd-pair', field('w.winder.sleepStart', start), field('w.winder.sleepEnd', end)),
-        field('w.winder.tz', zone),
+        h('div', 'wd-pair', field('w.winder.tz', zone), field('w.winder.door', door)),
+        textButton(t('w.winder.detect'), async () => { if (await command('action', { action: 'detect' })) toast(t('w.winder.detecting'), 'ok'); }, ' wd-find'),
         winder.log?.length ? group(t('w.winder.log'), h('pre', null, winder.log.join('\n'))) : null,
       ],
     };
@@ -135,12 +162,12 @@ function openHours(winder, command) {
 
 /** One motor: its commands and its own settings, made for a finger. */
 function openMotor(winder, n, command) {
-  const was = winder.report, m = motorFields(was.motors[n - 1]), copy = input('checkbox', false);
+  const was = winder.report, m = motorFields(was.motors[n - 1]);
+  // where Save puts these settings: a motor's own switch never goes along
+  const places = [['', 'motor'], ...(was.motors.filter((x) => x.present).length > 1 ? [['winder', 'winder']] : []), ...(winder.group > 1 ? [['group', 'group']] : [])];
+  const goes = choice('wd-goes', t('w.winder.saveFor'), places.map(([to, key]) => [to, t('w.winder.save.' + key)]), '');
   // the speeds side by side instead of in a list
-  const speeds = SPEEDS.map((s) => input('radio', s, { name: 'wd-speed', checked: s === was.motors[n - 1].speed }));
-  const speed = h('div', 'wd-speed', ...speeds.map((el) => h('label', null, el, h('span', null, t('w.winder.speed.' + el.value)))));
-  speed.setAttribute('role', 'radiogroup');
-  speed.setAttribute('aria-label', t('w.winder.speed'));
+  const speed = choice('wd-pace', t('w.winder.speed'), SPEEDS.map((s) => [s, t('w.winder.speed.' + s)]), was.motors[n - 1].speed);
   // - and + go to the next multiple of the step, within the field's limits
   const stepper = (key, el, step) => {
     const go = (by) => {
@@ -158,8 +185,8 @@ function openMotor(winder, n, command) {
   };
   openWindow(winder.name, t('w.winder.motor', { n }), ({ dismiss, valid }) => {
     const change = () => {
-      const now = { ...motorValues(m), speed: speeds.find((el) => el.checked)?.value || was.motors[n - 1].speed };
-      return changes(was, { copyFirst: copy.checked, motors: was.motors.map((x, i) => (i === n - 1 ? now : x)) });
+      const now = { ...motorValues(m), speed: speed.value() || was.motors[n - 1].speed };
+      return changes(was, { copyFrom: n, copyTo: goes.value(), motors: was.motors.map((x, i) => (i === n - 1 ? now : x)) });
     };
     const store = () => command('save', { change: JSON.stringify(change()) });
     const act = async (action) => {
@@ -175,10 +202,10 @@ function openMotor(winder, n, command) {
       change, store,
       parts: [
         h('div', 'wd-acts', run, textButton(t('w.winder.stop'), () => act('stop')), textButton(t('w.winder.home'), () => act('home'))),
-        h('div', 'wd-field', h('span', null, t('w.winder.speed')), speed),
+        h('div', 'wd-field', h('span', null, t('w.winder.speed')), speed.el),
         h('div', 'wd-pair', stepper('w.winder.runMin', m.runMinutes, 1), stepper('w.winder.waitMin', m.waitMinutes, 5)),
         h('div', 'wd-pair', field('w.winder.on', m.enabled), field('w.winder.steps', m.steps)),
-        n === 1 ? field('w.winder.copy', copy) : null,
+        places.length > 1 ? h('div', 'wd-field', h('span', null, t('w.winder.saveFor')), goes.el) : null,
       ],
     };
   });
@@ -192,16 +219,16 @@ W.winder = {
     box.classList.toggle('wd-small', w.w < 6 || w.h < 3);
     box.classList.toggle('wd-control', control);
     box.append(body);
-    const rows = new Map(); // winder id → its parts, updated in place so a poll never takes a button from under a finger
+    const place = `${page.id}/${w.id}`;
+    let list = [], row = null; // the winders to show, and the parts of the one shown: a poll updates them in place, never under a finger
     const busy = new Set(); // winders with a command on the way
-    let shown = '';
-    // one winder with room for it: each motor under its watch, four in a row or two by two; else the motors are rows
+    // with room for it: each motor under its watch, four in a row or two by two; else the motors are rows
     const fit = () => {
       const width = body.clientWidth, height = body.clientHeight, two = width < 620;
       box.classList.toggle('wd-two', two);
       box.classList.toggle('wd-slim', width < 540); // the sleep line under the name and the buttons
       box.classList.toggle('wd-wide', width >= 820);
-      box.classList.toggle('wd-tall', rows.size === 1 && (two ? width >= 300 && height >= (control ? 520 : 400) : height >= (control ? 290 : 230)));
+      box.classList.toggle('wd-tall', !!row && (two ? width >= 300 && height >= (control ? 520 : 400) : height >= (control ? 290 : 230)));
     };
     if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(body);
 
@@ -209,11 +236,11 @@ W.winder = {
       if (busy.has(id)) return false;
       haptic();
       busy.add(id);
-      paint(id);
-      const refused = await send(`${path}/${encodeURIComponent(id)}`, { widget: `${page.id}/${w.id}`, ...query });
+      paint();
+      const refused = await send(`${path}/${encodeURIComponent(id)}`, { widget: place, ...query });
       busy.delete(id);
       if (refused) toast(refused, 'err', '', 5);
-      paint(id);
+      paint();
       load();
       return !refused;
     };
@@ -231,11 +258,26 @@ W.winder = {
       run.classList.add('wd-go');
       return { el: h('div', 'wd-btns', run, stop, home), run, others: [stop, home] };
     };
+    /** The winder before or after the shown one; after the last comes the first. */
+    const go = (by) => {
+      if (list.length < 2) return;
+      haptic();
+      const at = list.findIndex((d) => d.id === row.id);
+      show(list[(at + by + list.length) % list.length].id, by);
+    };
     const build = (id) => {
       const name = h('b'), state = h('span'), motors = [];
       // asleep or at work, and until when; with the control option it opens the sleep hours
-      const hours = h(control ? 'button' : 'div', 'wd-hours'), r = { id, name, state, motors, hours, el: null, all: null, sync: null, data: null };
-      const head = h('div', 'wd-head', h('div', 'wd-text', name, state), hours);
+      const hours = h(control ? 'button' : 'div', 'wd-hours'), r = { id, name, state, motors, hours, el: null, all: null, sync: null, data: null, pen: null, dots: h('div', 'wd-dots') };
+      const [before, after] = [['previous', -1], ['following', 1]].map(([key, by]) => button('chevron-right', t('w.winder.' + key), () => go(by)));
+      before.classList.add('wd-arrow', 'wd-before');
+      after.classList.add('wd-arrow');
+      r.dots.setAttribute('role', 'img');
+      if (control) {
+        r.pen = button('pen', t('w.winder.rename'), () => { if (r.data) { haptic(); openName(r.data, (path, query) => command(id, path, query)); } });
+        r.pen.classList.add('wd-pen');
+      }
+      const head = h('div', 'wd-head', h('div', 'wd-who', before, after, h('div', 'wd-text', h('div', 'wd-name', name, r.pen), state, r.dots)), hours);
       if (control) {
         hours.type = 'button';
         hours.addEventListener('click', () => { if (r.data?.report) { haptic(); openHours(r.data, (path, query) => command(id, path, query)); } });
@@ -264,60 +306,114 @@ W.winder = {
       r.el = h('div', 'wd-winder', head, r.grid);
       return r;
     };
-    const paint = (id) => {
-      const r = rows.get(id), d = r?.data;
+    const working = (m) => m.state === 'running' || m.state === 'homing';
+    const paint = () => {
+      const r = row, d = r?.data;
       if (!d) return;
-      const p = d.state === 'connected' ? d.report : null, held = !p || p.resetting || busy.has(id);
+      const p = d.state === 'connected' ? d.report : null, held = !p || p.resetting || busy.has(d.id), wait = held || p.door.open || p.detecting;
+      box.classList.toggle('wd-many', list.length > 1);
       r.name.textContent = d.name;
+      if (r.pen) { r.pen.hidden = !d.id.includes('.') || d.state !== 'connected'; r.pen.disabled = busy.has(d.id); }
+      // a dot for each winder: which one is shown, and which one runs or needs a look
+      const at = list.indexOf(d), dots = list.map((x) => (x.state !== 'connected' || !x.report ? 'gone' : x.report.door.open || x.report.motors.some((m) => m.present && m.fault) ? 'look' : x.report.motors.some(working) ? 'on' : x.report.asleep ? 'sleep' : ''));
+      const now = `${at} ${dots}`;
+      if (r.dots.dataset.now !== now) {
+        r.dots.dataset.now = now;
+        r.dots.replaceChildren(...dots.map((cls, i) => h('i', `${cls}${i === at ? ' here' : ''}`)));
+        r.dots.setAttribute('aria-label', `${at + 1} / ${list.length}`);
+      }
       r.state.textContent = d.state === 'error' ? t(ERR(d.errorKind)) : !p ? t('panel.connecting') : p.resetting ? t('w.winder.resetting')
         : p.time ? `${p.time} · ${t('s.cd.connected')}` : t('s.cd.connected');
       r.hours.hidden = !p || p.resetting;
       if (!r.hours.hidden) {
-        const look = !p.time ? 'clock' : p.asleep ? 'moon' : 'repeat';
-        const text = !p.time ? t('w.winder.noClock') : p.asleep ? t('w.winder.sleepUntil', { time: p.sleepEnd }) : t('w.winder.activeUntil', { time: p.sleepStart });
-        r.hours.classList.toggle('asleep', !!p.time && p.asleep);
+        const [look, text] = p.door.open ? ['door-open', p.door.openSec < DOOR_LONG ? t('w.winder.doorOpen') : t('w.winder.doorLong', { time: shortDur(p.door.openSec * 1000) })]
+          : p.detecting ? ['hourglass', t('w.winder.detecting')] : !p.time ? ['clock', t('w.winder.noClock')]
+          : p.asleep ? ['moon', t('w.winder.sleepUntil', { time: p.sleepEnd })] : ['repeat', t('w.winder.activeUntil', { time: p.sleepStart })];
+        r.hours.classList.toggle('asleep', look === 'moon');
+        r.hours.classList.toggle('open', p.door.open);
         if (r.hours.textContent !== text) r.hours.replaceChildren(icon(look), h('span', null, text));
-        if (control) { r.hours.setAttribute('aria-label', `${text}: ${t('w.winder.settings')}`); r.hours.disabled = busy.has(id); }
+        if (control) { r.hours.setAttribute('aria-label', `${text}: ${t('w.winder.settings')}`); r.hours.disabled = busy.has(d.id); }
       }
       r.grid.hidden = !p; // old values are not shown as if they were now
       if (r.all) {
-        r.all.run.disabled = held || p.asleep || !p.motors.some((m) => m.enabled);
-        for (const b of [...r.all.others, r.sync]) b.disabled = held;
+        r.all.run.disabled = wait || p.asleep || !p.motors.some((m) => m.present && m.enabled);
+        r.all.others[0].disabled = r.sync.disabled = held; // Stop also ends the search, and what waits for the door
+        r.all.others[1].disabled = wait;
       }
+      const there = p ? p.motors.filter((m) => m.present).length : 0;
+      r.grid.style.setProperty('--wd-n', String(there));
+      r.grid.classList.toggle('wd-few', there < 3);
       r.motors.forEach((m, i) => {
         const x = p?.motors[i];
         if (!x) return;
+        m.el.hidden = !x.present;
         const next = x.state === 'stopped' && x.nextRunSec != null ? t('w.winder.next', { time: shortDur(x.nextRunSec * 1000) }) : null;
-        const turns = x.state === 'running' || x.state === 'homing';
-        m.el.className = 'wd-motor ' + (turns ? 'running' : x.enabled ? '' : 'off');
+        const turns = working(x), fault = x.fault && !turns;
+        m.el.className = 'wd-motor ' + (turns ? 'running' : fault ? 'fault' : x.enabled ? '' : 'off');
         m.rotor.turn.style.animationDuration = `${TURN[x.speed] || 2.4}s`;
         const filled = turns ? 100 : x.nextRunSec == null ? 0 : 100 - x.nextRunSec / ((x.runMinutes + x.waitMinutes) * 60 + 30) * 100;
         m.rotor.ring.setAttribute('stroke-dasharray', `${Math.max(0, Math.min(100, filled))} 100`);
-        m.state.textContent = t('w.winder.' + x.state);
+        m.state.textContent = t('w.winder.' + (fault ? 'fault' : x.state));
         m.next.textContent = next || '';
         m.detail.textContent = `${t('w.winder.speed.' + x.speed)} · ${x.runMinutes} / ${x.waitMinutes} min`;
         if (!m.buttons) return;
-        m.buttons.run.disabled = held || p.asleep || !x.enabled;
-        for (const b of m.buttons.others) b.disabled = held;
+        m.buttons.run.disabled = wait || p.asleep || !x.enabled;
+        m.buttons.others[0].disabled = held;
+        m.buttons.others[1].disabled = wait;
       });
     };
-    const say = (key) => { shown = ''; rows.clear(); body.replaceChildren(h('div', 'empty', t(key))); };
+    /** Shows one winder. `by`: the side it comes from, when a finger or an arrow asked for it. */
+    function show(id, by = 0) {
+      if (row?.id !== id) {
+        row = build(id);
+        if (by) row.grid.classList.add(by < 0 ? 'wd-from-before' : 'wd-from-after');
+        body.replaceChildren(row.el);
+        fit();
+      }
+      chosen.set(place, id);
+      row.data = list.find((d) => d.id === id);
+      paint();
+    }
+    // a swipe turns the winders. With a single one the widget leaves it to the pages (touch-action in style.css)
+    let swipe = null, swiped = false;
+    const lift = (e) => {
+      if (!swipe || swipe.id !== e.pointerId) return;
+      const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+      swipe = null;
+      for (const name of ['pointerup', 'pointercancel']) window.removeEventListener(name, lift, true);
+      if (e.type === 'pointercancel' || Math.abs(dx) <= 40 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+      swiped = true;
+      go(dx < 0 ? 1 : -1);
+    };
+    body.addEventListener('pointerdown', (e) => {
+      swiped = false;
+      if (swipe || list.length < 2) return;
+      swipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      // it may end beside the widget
+      for (const name of ['pointerup', 'pointercancel']) window.addEventListener(name, lift, true);
+    });
+    // a mouse that swipes also clicks what it was let go on
+    body.addEventListener('click', (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
+
+    const say = (key) => { row = null; list = []; box.classList.remove('wd-many'); body.replaceChildren(h('div', 'empty', t(key))); };
+    /** The winders the option names: one from the settings with its whole group, or one winder of a group, as the agent does (WinderMonitor). */
+    const named = (all) => {
+      if (!want) return all;
+      for (const which of [(d) => d.device.toLowerCase() === want, (d) => d.name.toLowerCase() === want, (d) => !d.id.includes('.')]) {
+        const some = all.filter(which);
+        if (some.length) return some;
+      }
+      return [];
+    };
     const render = (a) => {
       if (!a) return say('w.unavailable');
       if (!a.enabled) return say('w.winder.turnOn');
       // configured, but none for this phone: a widget not saved yet, or a name no winder has
       if (!a.winders.length) return say(!a.configured ? 'w.winder.none' : want ? 'w.winder.notFound' : 'w.loading');
-      const list = a.winders.filter((d) => !want || d.name.toLowerCase() === want);
+      list = named(a.winders);
       if (!list.length) return say('w.winder.notFound');
-      const key = JSON.stringify(list.map((d) => d.id));
-      if (key !== shown) {
-        shown = key;
-        rows.clear();
-        for (const d of list) rows.set(d.id, build(d.id));
-        body.replaceChildren(...[...rows.values()].map((r) => r.el));
-        fit();
-      }
-      for (const d of list) { rows.get(d.id).data = d; paint(d.id); }
+      const last = row?.id || chosen.get(place);
+      show((list.find((d) => d.id === last) || list[0]).id);
     };
 
     let asked = 0;
