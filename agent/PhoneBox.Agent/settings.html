@@ -1366,7 +1366,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
       <div class="card" data-status="winder.enabled" data-area="connections" id="winderCard" data-keywords="watch winder quadwatchwinder esp32 motor automatic watch">
         <h3 data-i18n="s.winder.title">Watch winders</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="winder.enabled" aria-labelledby="winderEnabledLabel"><span></span></label> <span id="winderEnabledLabel" data-i18n="s.winder.enable">Read watch winders (for the Watch winder widget)</span></div>
-        <p class="hint" style="margin:0 0 12px" data-i18n="s.winder.hint">For a QuadWatchWinder on your local network. Enter its IP address and the API key from the winder's own page (open winder.local or its IP address in a browser), then press Test. Reserve the address in your router so it stays the same. The key stays on this computer and never reaches the phone. The winder is controlled only from a widget whose own option allows it, which is off by default.</p>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.winder.hint">For a QuadWatchWinder on your local network. Leave the address as winder.local, enter the API key from the winder's own page (open winder.local in a browser) and press Test. If the winder is not found by that name, enter its IP address instead and reserve it in your router. The key stays on this computer and never reaches the phone. The winder is controlled only from a widget whose own option allows it, which is off by default.</p>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.winder.group">If your winders work as a group, add only one of them: the others come with it.</p>
         <div id="winderDevices"></div>
         <button class="btn sm" id="winderAdd" data-i18n="s.winder.add">＋ Add a winder</button>
@@ -7513,6 +7513,7 @@ setInterval(renderTrueNasState, 3000);
 // Watch winders: one row per winder, as the Klipper printers. The API key is write-only ("apiKeySet" instead); Test asks the
 // address typed in the row once, with the typed key or the one saved for that address
 const WINDER_MAX = 4;
+const WINDER_HOST = 'winder.local';
 const winderError = (kind) => t('w.winder.err.' + (['notLocal', 'notWinder', 'oldFirmware', 'key'].includes(kind) ? kind : 'network'));
 function renderWinder() {
   const rows = cfg.winder.devices ??= [];
@@ -7549,9 +7550,11 @@ function renderWinder() {
 $('winderAdd').onclick = () => {
   const rows = cfg.winder.devices ??= [];
   if (rows.length >= WINDER_MAX) return;
-  rows.push({ name: '', host: '', port: 80 });
+  // the winder announces this name, and a group's main winder answers to it: only the key is left to enter
+  const named = !rows.some((d) => (d.host ?? '').trim().toLowerCase() === WINDER_HOST);
+  rows.push({ name: '', host: named ? WINDER_HOST : '', port: 80 });
   renderWinder();
-  $('winderDevices').querySelector('.winder-device:last-child input')?.focus();
+  $('winderDevices').querySelector('.winder-device:last-child input' + (named ? '[type=password]' : ''))?.focus();
   changed();
 };
 // Lights: one row per Elgato light. Test asks the address typed in the row what it is, once

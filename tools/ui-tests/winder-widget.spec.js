@@ -175,6 +175,16 @@ test('a word for each thing that is missing', async ({ page }) => {
   }
 });
 
+test('a new winder is looked for at winder.local, so only the key has to be entered', async ({ page }) => {
+  await open(page, config({}, { winder: { enabled: true, devices: [] } }), '/settings/#s/connections/winder');
+  const card = page.locator('#winderCard');
+  await card.locator('#winderAdd').click();
+  await expect(card.getByLabel('IP address')).toHaveValue('winder.local');
+  await expect(card.getByLabel('API key')).toBeFocused();
+  await card.locator('#winderAdd').click(); // the name is one winder's: another one outside its group needs its own address
+  await expect(card.getByLabel('IP address').nth(1)).toHaveValue('');
+});
+
 test('the settings page never shows the saved key and stops at four winders', async ({ page }) => {
   await open(page, config(), '/settings/#s/connections/winder');
   const card = page.locator('#winderCard');

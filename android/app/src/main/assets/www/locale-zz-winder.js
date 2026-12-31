@@ -7,7 +7,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Watch winders",
       "s.winder.enable": "Read watch winders (for the Watch winder widget)",
-      "s.winder.hint": "For a QuadWatchWinder on your local network. Enter its IP address and the API key from the winder's own page (open winder.local or its IP address in a browser), then press Test. Reserve the address in your router so it stays the same. The key stays on this computer and never reaches the phone. The winder is controlled only from a widget whose own option allows it, which is off by default.",
+      "s.winder.hint": "For a QuadWatchWinder on your local network. Leave the address as winder.local, enter the API key from the winder's own page (open winder.local in a browser) and press Test. If the winder is not found by that name, enter its IP address instead and reserve it in your router. The key stays on this computer and never reaches the phone. The winder is controlled only from a widget whose own option allows it, which is off by default.",
       "s.winder.add": "＋ Add a winder",
       "s.winder.key": "API key",
       "s.winder.testOk": "Watch winder found",
@@ -91,7 +91,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Winders de relógio",
       "s.winder.enable": "Ler os watch winders (para o widget Watch winder)",
-      "s.winder.hint": "Para um QuadWatchWinder na sua rede local. Introduza o endereço IP e a chave de API mostrada na página do próprio winder (abra winder.local ou o IP dele no navegador) e prima Testar. Reserve o endereço no router para ele não mudar. A chave fica neste computador e nunca chega ao telemóvel. O winder só é controlado por um widget cuja opção permita isso, que está desligada por predefinição.",
+      "s.winder.hint": "Para um QuadWatchWinder na sua rede local. Deixe o endereço como winder.local, introduza a chave de API mostrada na página do próprio winder (abra winder.local no navegador) e prima Testar. Se o winder não for encontrado por esse nome, introduza o endereço IP dele e reserve-o no router. A chave fica neste computador e nunca chega ao telemóvel. O winder só é controlado por um widget cuja opção permita isso, que está desligada por predefinição.",
       "s.winder.add": "＋ Adicionar um winder",
       "s.winder.key": "Chave de API",
       "s.winder.testOk": "Watch winder encontrado",
@@ -182,7 +182,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Winders de relógio",
       "s.winder.enable": "Ler os watch winders (para o widget Watch winder)",
-      "s.winder.hint": "Para um QuadWatchWinder na sua rede local. Digite o endereço IP e a chave de API mostrada na página do próprio winder (abra winder.local ou o IP dele no navegador) e toque em Testar. Reserve o endereço no roteador para ele não mudar. A chave fica neste computador e nunca chega ao celular. O winder só é controlado por um widget cuja opção permita isso, que vem desligada.",
+      "s.winder.hint": "Para um QuadWatchWinder na sua rede local. Deixe o endereço como winder.local, digite a chave de API mostrada na página do próprio winder (abra winder.local no navegador) e toque em Testar. Se o winder não for encontrado por esse nome, digite o endereço IP dele e reserve-o no roteador. A chave fica neste computador e nunca chega ao celular. O winder só é controlado por um widget cuja opção permita isso, que vem desligada.",
       "s.winder.add": "＋ Adicionar um winder",
       "s.winder.key": "Chave de API",
       "s.winder.testOk": "Watch winder encontrado",
@@ -273,7 +273,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Κουρδιστήρια ρολογιών",
       "s.winder.enable": "Ανάγνωση κουρδιστηριών ρολογιών (για το widget Κουρδιστήρι ρολογιών)",
-      "s.winder.hint": "Για ένα QuadWatchWinder στο τοπικό σας δίκτυο. Εισαγάγετε τη διεύθυνση IP και το κλειδί API από τη σελίδα του ίδιου του κουρδιστηριού (ανοίξτε το winder.local ή τη διεύθυνση IP του σε πρόγραμμα περιήγησης) και πατήστε Δοκιμή. Δεσμεύστε τη διεύθυνση στον δρομολογητή ώστε να μην αλλάζει. Το κλειδί μένει σε αυτόν τον υπολογιστή και δεν φτάνει ποτέ στο τηλέφωνο. Ο έλεγχος γίνεται μόνο από widget του οποίου η επιλογή το επιτρέπει, και είναι αρχικά απενεργοποιημένη.",
+      "s.winder.hint": "Για ένα QuadWatchWinder στο τοπικό σας δίκτυο. Αφήστε τη διεύθυνση winder.local, εισαγάγετε το κλειδί API από τη σελίδα του ίδιου του κουρδιστηριού (ανοίξτε το winder.local σε πρόγραμμα περιήγησης) και πατήστε Δοκιμή. Αν δεν βρεθεί με αυτό το όνομα, εισαγάγετε τη διεύθυνση IP του και δεσμεύστε την στον δρομολογητή. Το κλειδί μένει σε αυτόν τον υπολογιστή και δεν φτάνει ποτέ στο τηλέφωνο. Ο έλεγχος γίνεται μόνο από widget του οποίου η επιλογή το επιτρέπει, και είναι αρχικά απενεργοποιημένη.",
       "s.winder.add": "＋ Προσθήκη κουρδιστηριού",
       "s.winder.key": "Κλειδί API",
       "s.winder.testOk": "Το κουρδιστήρι βρέθηκε",
@@ -364,7 +364,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Saat kurma kutuları",
       "s.winder.enable": "Saat kurma kutularını oku (Saat kurma kutusu widget'ı için)",
-      "s.winder.hint": "Yerel ağınızdaki bir QuadWatchWinder için. IP adresini ve kutunun kendi sayfasında gösterilen API anahtarını girin, ardından Test'e basın. Anahtar bu bilgisayarda kalır ve telefona hiç ulaşmaz. Kutu yalnızca seçeneği buna izin veren bir widget'tan kontrol edilir; bu seçenek başlangıçta kapalıdır.",
+      "s.winder.hint": "Yerel ağınızdaki bir QuadWatchWinder için. Adresi winder.local olarak bırakın, kutunun kendi sayfasında gösterilen API anahtarını girin ve Test'e basın. Kutu bu adla bulunamazsa IP adresini girin. Anahtar bu bilgisayarda kalır ve telefona hiç ulaşmaz. Kutu yalnızca seçeneği buna izin veren bir widget'tan kontrol edilir; bu seçenek başlangıçta kapalıdır.",
       "s.winder.add": "＋ Kutu ekle",
       "s.winder.key": "API anahtarı",
       "s.winder.testOk": "Saat kurma kutusu bulundu",
@@ -455,7 +455,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Uhrenbeweger",
       "s.winder.enable": "Uhrenbeweger auslesen (für das Uhrenbeweger-Widget)",
-      "s.winder.hint": "Für einen QuadWatchWinder in deinem lokalen Netzwerk. Gib die IP-Adresse und den API-Schlüssel von der eigenen Seite des Uhrenbewegers ein und drücke Testen. Der Schlüssel bleibt auf diesem Computer und erreicht nie das Handy. Gesteuert wird nur über ein Widget, dessen Option das erlaubt; sie ist anfangs aus.",
+      "s.winder.hint": "Für einen QuadWatchWinder in deinem lokalen Netzwerk. Lass die Adresse auf winder.local, gib den API-Schlüssel von der eigenen Seite des Uhrenbewegers ein und drücke Testen. Wird er unter diesem Namen nicht gefunden, gib seine IP-Adresse ein. Der Schlüssel bleibt auf diesem Computer und erreicht nie das Handy. Gesteuert wird nur über ein Widget, dessen Option das erlaubt; sie ist anfangs aus.",
       "s.winder.add": "＋ Uhrenbeweger hinzufügen",
       "s.winder.key": "API-Schlüssel",
       "s.winder.testOk": "Uhrenbeweger gefunden",
@@ -546,7 +546,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Remontoirs de montres",
       "s.winder.enable": "Lire les remontoirs (pour le widget Remontoir de montres)",
-      "s.winder.hint": "Pour un QuadWatchWinder sur votre réseau local. Saisissez son adresse IP et la clé API affichée sur la page du remontoir, puis appuyez sur Tester. La clé reste sur cet ordinateur et n’atteint jamais le téléphone. Le remontoir n’est commandé que depuis un widget dont l’option l’autorise, désactivée au départ.",
+      "s.winder.hint": "Pour un QuadWatchWinder sur votre réseau local. Laissez l’adresse winder.local, saisissez la clé API affichée sur la page du remontoir, puis appuyez sur Tester. S’il n’est pas trouvé sous ce nom, saisissez son adresse IP. La clé reste sur cet ordinateur et n’atteint jamais le téléphone. Le remontoir n’est commandé que depuis un widget dont l’option l’autorise, désactivée au départ.",
       "s.winder.add": "＋ Ajouter un remontoir",
       "s.winder.key": "Clé API",
       "s.winder.testOk": "Remontoir trouvé",
@@ -637,7 +637,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Cajas giratorias para relojes",
       "s.winder.enable": "Leer las cajas giratorias (para el widget Caja giratoria)",
-      "s.winder.hint": "Para un QuadWatchWinder en tu red local. Escribe su dirección IP y la clave de API que muestra la página de la propia caja y pulsa Probar. La clave se queda en este ordenador y nunca llega al teléfono. La caja solo se controla desde un widget cuya opción lo permita, desactivada al principio.",
+      "s.winder.hint": "Para un QuadWatchWinder en tu red local. Deja la dirección winder.local, escribe la clave de API que muestra la página de la propia caja y pulsa Probar. Si no se encuentra con ese nombre, escribe su dirección IP. La clave se queda en este ordenador y nunca llega al teléfono. La caja solo se controla desde un widget cuya opción lo permita, desactivada al principio.",
       "s.winder.add": "＋ Añadir una caja",
       "s.winder.key": "Clave de API",
       "s.winder.testOk": "Caja giratoria encontrada",
@@ -728,7 +728,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Carica orologi",
       "s.winder.enable": "Leggi i carica orologi (per il widget Carica orologi)",
-      "s.winder.hint": "Per un QuadWatchWinder nella tua rete locale. Inserisci l’indirizzo IP e la chiave API mostrata nella pagina del carica orologi, poi premi Prova. La chiave resta su questo computer e non arriva mai al telefono. Il controllo avviene solo da un widget la cui opzione lo consente, all’inizio disattivata.",
+      "s.winder.hint": "Per un QuadWatchWinder nella tua rete locale. Lascia l’indirizzo winder.local, inserisci la chiave API mostrata nella pagina del carica orologi, poi premi Prova. Se non viene trovato con questo nome, inserisci il suo indirizzo IP. La chiave resta su questo computer e non arriva mai al telefono. Il controllo avviene solo da un widget la cui opzione lo consente, all’inizio disattivata.",
       "s.winder.add": "＋ Aggiungi un carica orologi",
       "s.winder.key": "Chiave API",
       "s.winder.testOk": "Carica orologi trovato",
@@ -819,7 +819,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Cutii de întors ceasuri",
       "s.winder.enable": "Citește cutiile de întors ceasuri (pentru widgetul Cutie de întors ceasuri)",
-      "s.winder.hint": "Pentru un QuadWatchWinder din rețeaua ta locală. Introdu adresa IP și cheia API afișată pe pagina cutiei, apoi apasă Testează. Cheia rămâne pe acest computer și nu ajunge niciodată la telefon. Cutia este controlată doar dintr-un widget a cărui opțiune permite asta, dezactivată inițial.",
+      "s.winder.hint": "Pentru un QuadWatchWinder din rețeaua ta locală. Lasă adresa winder.local, introdu cheia API afișată pe pagina cutiei, apoi apasă Testează. Dacă nu este găsită după acest nume, introdu adresa ei IP. Cheia rămâne pe acest computer și nu ajunge niciodată la telefon. Cutia este controlată doar dintr-un widget a cărui opțiune permite asta, dezactivată inițial.",
       "s.winder.add": "＋ Adaugă o cutie",
       "s.winder.key": "Cheie API",
       "s.winder.testOk": "Cutia a fost găsită",
@@ -910,7 +910,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Horlogeopwinders",
       "s.winder.enable": "Horlogeopwinders uitlezen (voor de widget Horlogeopwinder)",
-      "s.winder.hint": "Voor een QuadWatchWinder in je lokale netwerk. Vul het IP-adres in en de API-sleutel van de eigen pagina van de opwinder, en druk op Testen. De sleutel blijft op deze computer en bereikt de telefoon nooit. De opwinder wordt alleen bediend vanuit een widget waarvan de optie dat toestaat; die staat eerst uit.",
+      "s.winder.hint": "Voor een QuadWatchWinder in je lokale netwerk. Laat het adres op winder.local staan, vul de API-sleutel van de eigen pagina van de opwinder in en druk op Testen. Wordt hij onder die naam niet gevonden, vul dan zijn IP-adres in. De sleutel blijft op deze computer en bereikt de telefoon nooit. De opwinder wordt alleen bediend vanuit een widget waarvan de optie dat toestaat; die staat eerst uit.",
       "s.winder.add": "＋ Opwinder toevoegen",
       "s.winder.key": "API-sleutel",
       "s.winder.testOk": "Horlogeopwinder gevonden",
@@ -1001,7 +1001,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Rotomaty",
       "s.winder.enable": "Odczytuj rotomaty (dla widżetu Rotomat)",
-      "s.winder.hint": "Dla QuadWatchWinder w sieci lokalnej. Wpisz adres IP i klucz API ze strony samego rotomatu, a potem naciśnij Testuj. Klucz zostaje na tym komputerze i nigdy nie trafia do telefonu. Rotomatem steruje tylko widżet, którego opcja na to pozwala; na początku jest wyłączona.",
+      "s.winder.hint": "Dla QuadWatchWinder w sieci lokalnej. Zostaw adres winder.local, wpisz klucz API ze strony samego rotomatu, a potem naciśnij Testuj. Jeśli nie zostanie znaleziony pod tą nazwą, wpisz jego adres IP. Klucz zostaje na tym komputerze i nigdy nie trafia do telefonu. Rotomatem steruje tylko widżet, którego opcja na to pozwala; na początku jest wyłączona.",
       "s.winder.add": "＋ Dodaj rotomat",
       "s.winder.key": "Klucz API",
       "s.winder.testOk": "Znaleziono rotomat",
@@ -1092,7 +1092,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Шкатулки для подзавода часов",
       "s.winder.enable": "Читать шкатулки для подзавода (для виджета «Шкатулка для подзавода часов»)",
-      "s.winder.hint": "Для QuadWatchWinder в вашей локальной сети. Введите IP-адрес и ключ API со страницы самой шкатулки и нажмите «Проверить». Ключ остаётся на этом компьютере и никогда не попадает на телефон. Шкатулкой управляет только виджет, параметр которого это разрешает; сначала он выключен.",
+      "s.winder.hint": "Для QuadWatchWinder в вашей локальной сети. Оставьте адрес winder.local, введите ключ API со страницы самой шкатулки и нажмите «Проверить». Если по этому имени она не найдена, введите её IP-адрес. Ключ остаётся на этом компьютере и никогда не попадает на телефон. Шкатулкой управляет только виджет, параметр которого это разрешает; сначала он выключен.",
       "s.winder.add": "＋ Добавить шкатулку",
       "s.winder.key": "Ключ API",
       "s.winder.testOk": "Шкатулка найдена",
@@ -1183,7 +1183,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Hộp xoay đồng hồ",
       "s.winder.enable": "Đọc hộp xoay đồng hồ (cho widget Hộp xoay đồng hồ)",
-      "s.winder.hint": "Dành cho QuadWatchWinder trong mạng nội bộ của bạn. Nhập địa chỉ IP và khóa API hiển thị trên trang của chính hộp xoay, rồi nhấn Kiểm tra. Khóa ở lại trên máy tính này và không bao giờ tới điện thoại. Hộp xoay chỉ được điều khiển từ widget có tùy chọn cho phép, mặc định đang tắt.",
+      "s.winder.hint": "Dành cho QuadWatchWinder trong mạng nội bộ của bạn. Giữ địa chỉ là winder.local, nhập khóa API hiển thị trên trang của chính hộp xoay, rồi nhấn Kiểm tra. Nếu không tìm thấy bằng tên đó, hãy nhập địa chỉ IP của hộp. Khóa ở lại trên máy tính này và không bao giờ tới điện thoại. Hộp xoay chỉ được điều khiển từ widget có tùy chọn cho phép, mặc định đang tắt.",
       "s.winder.add": "＋ Thêm hộp xoay",
       "s.winder.key": "Khóa API",
       "s.winder.testOk": "Đã tìm thấy hộp xoay đồng hồ",
@@ -1274,7 +1274,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "自动上链表盒",
       "s.winder.enable": "读取自动上链表盒（用于自动上链表盒小组件）",
-      "s.winder.hint": "适用于您本地网络中的 QuadWatchWinder。输入其 IP 地址和表盒自身网页上显示的 API 密钥，然后按“测试”。密钥保留在这台电脑上，绝不会传到手机。只有选项允许的小组件才能控制表盒，该选项默认关闭。",
+      "s.winder.hint": "适用于您本地网络中的 QuadWatchWinder。地址保留为 winder.local，输入表盒自身网页上显示的 API 密钥，然后按“测试”。如果用该名称找不到表盒，请改为输入其 IP 地址。密钥保留在这台电脑上，绝不会传到手机。只有选项允许的小组件才能控制表盒，该选项默认关闭。",
       "s.winder.add": "＋ 添加表盒",
       "s.winder.key": "API 密钥",
       "s.winder.testOk": "已找到自动上链表盒",
@@ -1365,7 +1365,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "ワインディングマシーン",
       "s.winder.enable": "ワインディングマシーンを読み取る（ワインディングマシーン ウィジェット用）",
-      "s.winder.hint": "ローカルネットワーク上の QuadWatchWinder 用です。IP アドレスと、本体のページに表示される API キーを入力して「テスト」を押してください。キーはこのコンピューターに残り、スマートフォンには届きません。操作できるのは、オプションで許可したウィジェットだけで、初期状態ではオフです。",
+      "s.winder.hint": "ローカルネットワーク上の QuadWatchWinder 用です。アドレスは winder.local のままにし、本体のページに表示される API キーを入力して「テスト」を押してください。この名前で見つからない場合は、IP アドレスを入力してください。キーはこのコンピューターに残り、スマートフォンには届きません。操作できるのは、オプションで許可したウィジェットだけで、初期状態ではオフです。",
       "s.winder.add": "＋ マシーンを追加",
       "s.winder.key": "API キー",
       "s.winder.testOk": "ワインディングマシーンが見つかりました",
@@ -1456,7 +1456,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "워치 와인더",
       "s.winder.enable": "워치 와인더 읽기(워치 와인더 위젯용)",
-      "s.winder.hint": "로컬 네트워크의 QuadWatchWinder용입니다. IP 주소와 와인더 자체 페이지에 표시된 API 키를 입력한 뒤 테스트를 누르세요. 키는 이 컴퓨터에만 남고 휴대폰으로 전달되지 않습니다. 옵션에서 허용한 위젯에서만 와인더를 제어할 수 있으며, 처음에는 꺼져 있습니다.",
+      "s.winder.hint": "로컬 네트워크의 QuadWatchWinder용입니다. 주소는 winder.local 그대로 두고, 와인더 자체 페이지에 표시된 API 키를 입력한 뒤 테스트를 누르세요. 이 이름으로 찾을 수 없으면 IP 주소를 입력하세요. 키는 이 컴퓨터에만 남고 휴대폰으로 전달되지 않습니다. 옵션에서 허용한 위젯에서만 와인더를 제어할 수 있으며, 처음에는 꺼져 있습니다.",
       "s.winder.add": "＋ 와인더 추가",
       "s.winder.key": "API 키",
       "s.winder.testOk": "워치 와인더를 찾았습니다",
@@ -1547,7 +1547,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Kotak pemutar jam",
       "s.winder.enable": "Baca kotak pemutar jam (untuk widget Kotak pemutar jam)",
-      "s.winder.hint": "Untuk QuadWatchWinder di jaringan lokal Anda. Masukkan alamat IP dan kunci API yang tampil di halaman kotak itu sendiri, lalu tekan Uji. Kunci tetap di komputer ini dan tidak pernah sampai ke ponsel. Kotak hanya dikendalikan dari widget yang opsinya mengizinkan, yang awalnya nonaktif.",
+      "s.winder.hint": "Untuk QuadWatchWinder di jaringan lokal Anda. Biarkan alamatnya winder.local, masukkan kunci API yang tampil di halaman kotak itu sendiri, lalu tekan Uji. Jika tidak ditemukan dengan nama itu, masukkan alamat IP-nya. Kunci tetap di komputer ini dan tidak pernah sampai ke ponsel. Kotak hanya dikendalikan dari widget yang opsinya mengizinkan, yang awalnya nonaktif.",
       "s.winder.add": "＋ Tambah kotak",
       "s.winder.key": "Kunci API",
       "s.winder.testOk": "Kotak pemutar jam ditemukan",
@@ -1638,7 +1638,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "กล่องหมุนนาฬิกา",
       "s.winder.enable": "อ่านกล่องหมุนนาฬิกา (สำหรับวิดเจ็ตกล่องหมุนนาฬิกา)",
-      "s.winder.hint": "สำหรับ QuadWatchWinder ในเครือข่ายภายในของคุณ ป้อนที่อยู่ IP และคีย์ API ที่แสดงในหน้าเว็บของกล่องเอง แล้วกดทดสอบ คีย์จะอยู่ในคอมพิวเตอร์เครื่องนี้และไม่ถูกส่งไปยังโทรศัพท์ ควบคุมกล่องได้เฉพาะจากวิดเจ็ตที่เปิดตัวเลือกอนุญาตไว้ ซึ่งปิดอยู่ในตอนแรก",
+      "s.winder.hint": "สำหรับ QuadWatchWinder ในเครือข่ายภายในของคุณ คงที่อยู่เป็น winder.local ป้อนคีย์ API ที่แสดงในหน้าเว็บของกล่องเอง แล้วกดทดสอบ หากไม่พบด้วยชื่อนี้ ให้ป้อนที่อยู่ IP ของกล่อง คีย์จะอยู่ในคอมพิวเตอร์เครื่องนี้และไม่ถูกส่งไปยังโทรศัพท์ ควบคุมกล่องได้เฉพาะจากวิดเจ็ตที่เปิดตัวเลือกอนุญาตไว้ ซึ่งปิดอยู่ในตอนแรก",
       "s.winder.add": "＋ เพิ่มกล่อง",
       "s.winder.key": "คีย์ API",
       "s.winder.testOk": "พบกล่องหมุนนาฬิกาแล้ว",
@@ -1729,7 +1729,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Скриньки для підзаведення годинників",
       "s.winder.enable": "Читати скриньки для підзаведення (для віджета «Скринька для підзаведення годинників»)",
-      "s.winder.hint": "Для QuadWatchWinder у вашій локальній мережі. Введіть IP-адресу й ключ API зі сторінки самої скриньки та натисніть «Перевірити». Ключ залишається на цьому комп’ютері й ніколи не потрапляє на телефон. Скринькою керує лише віджет, параметр якого це дозволяє; спочатку він вимкнений.",
+      "s.winder.hint": "Для QuadWatchWinder у вашій локальній мережі. Залиште адресу winder.local, введіть ключ API зі сторінки самої скриньки та натисніть «Перевірити». Якщо за цим ім’ям її не знайдено, введіть її IP-адресу. Ключ залишається на цьому комп’ютері й ніколи не потрапляє на телефон. Скринькою керує лише віджет, параметр якого це дозволяє; спочатку він вимкнений.",
       "s.winder.add": "＋ Додати скриньку",
       "s.winder.key": "Ключ API",
       "s.winder.testOk": "Скриньку знайдено",
@@ -1820,7 +1820,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "वॉच वाइंडर",
       "s.winder.enable": "वॉच वाइंडर पढ़ें (वॉच वाइंडर विजेट के लिए)",
-      "s.winder.hint": "आपके स्थानीय नेटवर्क पर मौजूद QuadWatchWinder के लिए। उसका IP पता और वाइंडर के अपने पेज पर दिखी API कुंजी दर्ज करें, फिर जाँचें दबाएँ। कुंजी इसी कंप्यूटर पर रहती है और फ़ोन तक कभी नहीं पहुँचती। वाइंडर केवल उसी विजेट से नियंत्रित होता है जिसका विकल्प इसकी अनुमति दे; यह शुरू में बंद रहता है।",
+      "s.winder.hint": "आपके स्थानीय नेटवर्क पर मौजूद QuadWatchWinder के लिए। पता winder.local ही रहने दें, वाइंडर के अपने पेज पर दिखी API कुंजी दर्ज करें, फिर जाँचें दबाएँ। इस नाम से न मिले तो उसका IP पता दर्ज करें। कुंजी इसी कंप्यूटर पर रहती है और फ़ोन तक कभी नहीं पहुँचती। वाइंडर केवल उसी विजेट से नियंत्रित होता है जिसका विकल्प इसकी अनुमति दे; यह शुरू में बंद रहता है।",
       "s.winder.add": "＋ वाइंडर जोड़ें",
       "s.winder.key": "API कुंजी",
       "s.winder.testOk": "वॉच वाइंडर मिल गया",
@@ -1911,7 +1911,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "Natahovače hodinek",
       "s.winder.enable": "Číst natahovače hodinek (pro widget Natahovač hodinek)",
-      "s.winder.hint": "Pro QuadWatchWinder ve vaší místní síti. Zadejte jeho IP adresu a klíč API zobrazený na stránce samotného natahovače a stiskněte Otestovat. Klíč zůstává v tomto počítači a do telefonu se nikdy nedostane. Natahovač ovládá jen widget, jehož volba to dovoluje; zpočátku je vypnutá.",
+      "s.winder.hint": "Pro QuadWatchWinder ve vaší místní síti. Adresu ponechte winder.local, zadejte klíč API zobrazený na stránce samotného natahovače a stiskněte Otestovat. Pokud se pod tímto názvem nenajde, zadejte jeho IP adresu. Klíč zůstává v tomto počítači a do telefonu se nikdy nedostane. Natahovač ovládá jen widget, jehož volba to dovoluje; zpočátku je vypnutá.",
       "s.winder.add": "＋ Přidat natahovač",
       "s.winder.key": "Klíč API",
       "s.winder.testOk": "Natahovač hodinek nalezen",
@@ -2002,7 +2002,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "علب تدوير الساعات",
       "s.winder.enable": "قراءة علب تدوير الساعات (لأداة علبة تدوير الساعات)",
-      "s.winder.hint": "لجهاز QuadWatchWinder على شبكتك المحلية. أدخل عنوان IP ومفتاح API المعروض في صفحة العلبة نفسها، ثم اضغط اختبار. يبقى المفتاح على هذا الكمبيوتر ولا يصل إلى الهاتف أبدًا. لا يمكن التحكم في العلبة إلا من أداة يسمح خيارها بذلك، وهو متوقف في البداية.",
+      "s.winder.hint": "لجهاز QuadWatchWinder على شبكتك المحلية. اترك العنوان winder.local، وأدخل مفتاح API المعروض في صفحة العلبة نفسها، ثم اضغط اختبار. إذا لم يُعثر عليها بهذا الاسم، فأدخل عنوان IP الخاص بها. يبقى المفتاح على هذا الكمبيوتر ولا يصل إلى الهاتف أبدًا. لا يمكن التحكم في العلبة إلا من أداة يسمح خيارها بذلك، وهو متوقف في البداية.",
       "s.winder.add": "＋ إضافة علبة",
       "s.winder.key": "مفتاح API",
       "s.winder.testOk": "تم العثور على علبة تدوير الساعات",
@@ -2093,7 +2093,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "自動上鍊錶盒",
       "s.winder.enable": "讀取自動上鍊錶盒（用於自動上鍊錶盒小工具）",
-      "s.winder.hint": "適用於您區域網路中的 QuadWatchWinder。輸入其 IP 位址和錶盒自身網頁上顯示的 API 金鑰，然後按「測試」。金鑰保留在這台電腦上，絕不會傳到手機。只有選項允許的小工具才能控制錶盒，該選項預設關閉。",
+      "s.winder.hint": "適用於您區域網路中的 QuadWatchWinder。位址保留為 winder.local，輸入錶盒自身網頁上顯示的 API 金鑰，然後按「測試」。如果用此名稱找不到錶盒，請改為輸入其 IP 位址。金鑰保留在這台電腦上，絕不會傳到手機。只有選項允許的小工具才能控制錶盒，該選項預設關閉。",
       "s.winder.add": "＋ 新增錶盒",
       "s.winder.key": "API 金鑰",
       "s.winder.testOk": "已找到自動上鍊錶盒",
@@ -2184,7 +2184,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
     "strings": {
       "s.winder.title": "جعبه‌های کوک ساعت",
       "s.winder.enable": "خواندن جعبه‌های کوک ساعت (برای ویجت جعبهٔ کوک ساعت)",
-      "s.winder.hint": "برای یک QuadWatchWinder در شبکهٔ محلی شما. نشانی IP و کلید API را که در صفحهٔ خود جعبه نشان داده می‌شود وارد کنید و سپس آزمایش را بزنید. کلید در همین رایانه می‌ماند و هرگز به تلفن نمی‌رسد. جعبه فقط از ویجتی کنترل می‌شود که گزینه‌اش اجازه دهد؛ این گزینه در آغاز خاموش است.",
+      "s.winder.hint": "برای یک QuadWatchWinder در شبکهٔ محلی شما. نشانی را winder.local بگذارید، کلید API را که در صفحهٔ خود جعبه نشان داده می‌شود وارد کنید و سپس آزمایش را بزنید. اگر با این نام پیدا نشد، نشانی IP آن را وارد کنید. کلید در همین رایانه می‌ماند و هرگز به تلفن نمی‌رسد. جعبه فقط از ویجتی کنترل می‌شود که گزینه‌اش اجازه دهد؛ این گزینه در آغاز خاموش است.",
       "s.winder.add": "＋ افزودن جعبه",
       "s.winder.key": "کلید API",
       "s.winder.testOk": "جعبهٔ کوک ساعت پیدا شد",

@@ -119,10 +119,24 @@ public sealed class WinderMonitor : BackgroundService
     /// <summary>Local addresses only, no redirects, no proxy, no cookies; an answer has about a kilobyte for each winder.</summary>
     private static HttpClient NewClient()
     {
-        var http = KlipperMonitor.NewClient(Dns.GetHostAddressesAsync);
+        var http = KlipperMonitor.NewClient((host, ct) => Resolve(host, Dns.GetHostAddressesAsync, ct));
         http.MaxResponseContentBufferSize = 64 * 1024;
         http.Timeout = Timeout.InfiniteTimeSpan; // every request has its own limit
         return http;
+    }
+
+    /// <summary>
+    /// The addresses of a winder's name. A ".local" name (winder.local) is asked for its IPv4 address alone first: the ESP32 has
+    /// no IPv6 one, and Windows waits seconds for it when asked for both.
+    /// </summary>
+    internal static async Task<IPAddress[]> Resolve(string host, Func<string, AddressFamily, CancellationToken, Task<IPAddress[]>> dns, CancellationToken ct)
+    {
+        if (host.EndsWith(".local", StringComparison.OrdinalIgnoreCase))
+        {
+            try { if (await dns(host, AddressFamily.InterNetwork, ct) is { Length: > 0 } v4) return v4; }
+            catch (SocketException) { } // no IPv4 address: any other one
+        }
+        return await dns(host, AddressFamily.Unspecified, ct);
     }
 
     /// <summary>

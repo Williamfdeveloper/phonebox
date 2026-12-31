@@ -182,9 +182,11 @@ public sealed class WinderTests
         public int Busiest;
         public string[] Sent => Calls.Where(c => c.StartsWith("POST")).ToArray();
         private int _now;
+        private readonly string _host;
 
-        public Fixture(bool enabled = true, bool control = true, string winder = "", bool page = true, bool log = false)
+        public Fixture(bool enabled = true, bool control = true, string winder = "", bool page = true, bool log = false, string host = "192.168.1.90")
         {
+            _host = host;
             Write(enabled, control, winder, page, log);
             Config = new ConfigStore(_file, TimeSpan.Zero);
             Monitor = new(Config, NullLogger<WinderMonitor>.Instance, new HttpClient(this, false), Known) { PollEvery = TimeSpan.Zero, CommandLimit = TimeSpan.FromMilliseconds(400), Settle = TimeSpan.Zero };
@@ -194,7 +196,7 @@ public sealed class WinderTests
         {
             File.WriteAllText(_file, JsonSerializer.Serialize(new
             {
-                winder = new { enabled, devices = new[] { new { name = "Desk", host = "192.168.1.90", port = 80, apiKey = Key }, new { name = "Shelf", host = "192.168.1.91", port = 80, apiKey = Key } } },
+                winder = new { enabled, devices = new[] { new { name = "Desk", host = _host, port = 80, apiKey = Key }, new { name = "Shelf", host = "192.168.1.91", port = 80, apiKey = Key } } },
                 pages = new object[] { new { id = "home", title = "Home", widgets = Array.Empty<object>() }, new { id = "desk", title = "Desk", enabled = page, widgets = new[] { new { id = "w1", type = "winder", x = 0, y = 0, w = 8, h = 4, options = new { control, winder, log } } } } },
             }));
             File.SetLastWriteTimeUtc(_file, DateTime.UtcNow.AddSeconds(Interlocked.Increment(ref _writes)));
@@ -466,6 +468,46 @@ public sealed class WinderTests
         now = (C, "ABC");
         Assert.Equal("offline", (await f.Act("stop", 1, $"desk.{C}"))!.Code);
         Assert.Equal(["Winder 1", "Sala", "Winder 3"], f.Monitor.Snapshot(null).Select(w => w.Name)); // the names stay
+    }
+
+    [Fact]
+    public async Task AWinderEnteredAsWinderLocalIsFollowedWhenItsNameStopsAnswering()
+    {
+        var off = "";
+        var group = GroupOf("AB", () => (off == "A" ? B : A, off));
+        var f = new Fixture(winder: "Desk", host: "winder.local")
+        {
+            Override = r =>
+            {
+                if (r.RequestUri!.Host != "winder.local") return group(r);
+                return off == "A" ? throw Off() : Task.FromResult(Answer(r, Group(A, A, "AB", "")));
+            },
+        };
+        await f.Monitor.PollOnce(default);
+        Assert.Equal(["connected", "connected"], f.Monitor.Snapshot(null).Select(w => w.State));
+        off = "A"; // the name still points to the one that is off
+        Assert.Null(await f.Act("run", 1, $"desk.{B}"));
+        Assert.Equal($"POST http://192.168.1.91/api/v1/winders/{B}/motors/1/run", f.Sent.Last());
+    }
+
+    [Fact]
+    public async Task ALocalNameIsAskedForItsIPv4AddressFirst()
+    {
+        var asked = new List<(string, AddressFamily)>();
+        var v4 = IPAddress.Parse("192.168.1.90");
+        var v6 = IPAddress.Parse("fd00::90");
+        Func<string, AddressFamily, CancellationToken, Task<IPAddress[]>> Dns(bool hasV4) => (host, family, _) =>
+        {
+            asked.Add((host, family));
+            if (family == AddressFamily.InterNetwork) return hasV4 ? Task.FromResult<IPAddress[]>([v4]) : throw new SocketException((int)SocketError.NoData);
+            return Task.FromResult<IPAddress[]>([v6]);
+        };
+        Assert.Equal([v4], await WinderMonitor.Resolve("Winder.Local", Dns(true), default));
+        Assert.Equal([("Winder.Local", AddressFamily.InterNetwork)], asked);
+        Assert.Equal([v6], await WinderMonitor.Resolve("winder.local", Dns(false), default));
+        asked.Clear();
+        Assert.Equal([v6], await WinderMonitor.Resolve("winder.lan", Dns(true), default));
+        Assert.Equal([("winder.lan", AddressFamily.Unspecified)], asked);
     }
 
     [Fact]

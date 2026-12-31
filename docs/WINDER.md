@@ -5,10 +5,13 @@ when. It needs the ESP32 firmware whose API v1 has **groups**; with an older one
 
 ## Set it up
 
-1. Reserve an IP address for the winder in your router, so it stays the same. `winder.local` may not work from every computer.
-2. Open the winder's own page (`http://winder.local` or its IP address) and copy the **API key**.
-3. In **Settings › Connections › Watch winders**, press **Add a winder**, enter its name, IP address and key, and press **Test**.
-4. Turn on **Read watch winders**, save, and add the **Watch winder** widget to a page.
+1. Open the winder's own page (`http://winder.local`) and copy the **API key**.
+2. In **Settings › Connections › Watch winders**, press **Add a winder**, enter the key and press **Test**. The address is already
+   `winder.local`, so no IP address is needed, also when the router gives the winder another one.
+3. Turn on **Read watch winders**, save, and add the **Watch winder** widget to a page.
+
+If **Test** does not find it, this computer or network does not pass on `.local` names (a guest network, some Linux systems): enter the
+winder's IP address instead and reserve it in your router, so it stays the same.
 
 The widget only shows the winder until you turn on its **Allow controlling the winder from the phone** option. Then it can:
 
@@ -47,6 +50,7 @@ itself, also when the off one is the winder you entered. Settings for all winder
 
 - The key stays on this computer, in PhoneBox's settings file. The phone and the settings page never get it back, and it is sent
   only to the address it was saved for and to the IP addresses on your local network that this winder gives for its group.
+- With `winder.local`, the key goes to whichever device on your network answers to that name. Use the IP address if you do not trust them all.
 - The agent asks only addresses on your local network, only while an enabled page shows the widget, at most every 3 seconds.
 - The phone sends the winder's id, an action and values the agent checks. It never sends an address.
 - **Generate a new key** on the winder's page if the key leaks, then enter the new one here.
